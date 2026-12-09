@@ -19,7 +19,7 @@
                                         <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
                                             <RepeatButton.Template>
                                                 <ControlTemplate TargetType="RepeatButton">
-                                                    <Border Background="#E6F2F2F2" CornerRadius="0,0,16,16" />
+                                                    <Border Background="#E6F2F2F2" />
                                                 </ControlTemplate>
                                             </RepeatButton.Template>
                                         </RepeatButton>

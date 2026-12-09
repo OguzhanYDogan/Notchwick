@@ -11,7 +11,7 @@ namespace GlassNotch.Controls;
 /// </summary>
 public sealed class SmoothSlider
 {
-    private const double Ease = 0.3, WheelStep = 5;
+    private const double Ease = 0.3, WheelStep = 5, CornerRadius = 16;
     private readonly Slider _slider;
     private double _target;
     private bool _animating;
@@ -23,6 +23,9 @@ public sealed class SmoothSlider
         slider.PreviewMouseMove += OnMove;
         slider.PreviewMouseLeftButtonUp += OnUp;
         slider.PreviewMouseWheel += OnWheel;
+        // Clip to the rounded tile so the fill never pokes out of the corners (e.g. at 100%).
+        slider.SizeChanged += (_, e) =>
+            slider.Clip = new RectangleGeometry(new Rect(e.NewSize), CornerRadius, CornerRadius);
     }
 
     public static void Attach(Slider slider) => _ = new SmoothSlider(slider);
