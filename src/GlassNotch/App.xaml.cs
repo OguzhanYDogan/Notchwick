@@ -64,6 +64,9 @@ public partial class App : Application
         Stats = new SystemStatsService();
         _systemVm = new SystemViewModel(Stats);
 
+        _controlsVm = new ControlsViewModel(new BrightnessService(), new RadioService(), new PowerModeService(),
+            new NightLightService(), new BatteryService(), Audio);
+
         Notch = new NotchWindow(vm, CreateTab);
         Notch.Show();
         CreateTray();
@@ -82,6 +85,14 @@ public partial class App : Application
             var s = new SystemStatsService().SampleNow();
             return $"cpu={s.Cpu:0} gpu={(s.Gpu is { } g ? g.ToString("0") : "n/a")} ram={s.RamPercent:0}% {s.RamUsedGb:0.0}/{s.RamTotalGb:0.0}GB";
         });
+        var brightness = new BrightnessService();
+        Diagnostics.Register("brightness", () => brightness.IsSupported ? $"supported level={brightness.Get()}" : "unsupported");
+        Diagnostics.Register("power", () => new PowerModeService().Get().ToString());
+        Diagnostics.Register("nightlight", () => new NightLightService().Get()?.ToString() ?? "unknown format");
+        Diagnostics.Register("battery", () => BatteryService.Read().ToString());
+        var radios = new RadioService();
+        Diagnostics.Register("wifi", () => Task.Run(() => radios.GetAsync(RadioKind.WiFi)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
+        Diagnostics.Register("bluetooth", () => Task.Run(() => radios.GetAsync(RadioKind.Bluetooth)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
         Diagnostics.Write(file);
     }
 
@@ -89,6 +100,7 @@ public partial class App : Application
     private ClipboardViewModel? _clipboardVm;
     private AudioViewModel? _audioVm;
     private SystemViewModel? _systemVm;
+    private ControlsViewModel? _controlsVm;
     public static SystemStatsService? Stats { get; private set; }
     public static MediaService? Media { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
@@ -101,11 +113,17 @@ public partial class App : Application
     }
 
     /// <summary>System stats only sample while the System tab is actually on screen.</summary>
-    private static void UpdateStatsActive(NotchViewModel vm)
+    private void UpdateStatsActive(NotchViewModel vm)
     {
         if (vm.IsExpanded && vm.SelectedTab == NotchTab.System) Stats?.Start();
         else Stats?.Stop();
+
+        // Controls re-read the machine state each time the tab comes into view.
+        var controlsVisible = vm.IsExpanded && vm.SelectedTab == NotchTab.Controls;
+        if (controlsVisible != _controlsVisible) { _controlsVisible = controlsVisible; _controlsVm?.SetActive(controlsVisible); }
     }
+
+    private bool _controlsVisible;
 
     /// <summary>Builds the view for a notch tab; tabs not implemented yet return null (placeholder).</summary>
     private FrameworkElement? CreateTabOrNull(NotchTab tab) => tab switch
@@ -114,6 +132,7 @@ public partial class App : Application
         NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
         NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
         NotchTab.System => new SystemTab(_systemVm!),
+        NotchTab.Controls => new ControlsTab(_controlsVm!),
         _ => null,
     };
 
