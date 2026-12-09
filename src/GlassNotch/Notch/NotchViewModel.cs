@@ -12,6 +12,8 @@ public partial class NotchViewModel : ObservableObject
     /// <summary>Set by the media service; drives the mini indicator in the collapsed pill.</summary>
     [ObservableProperty] private bool _isPlaying;
 
+    [ObservableProperty] private System.Windows.Media.ImageSource? _miniCover;
+
     /// <summary>Set by the audio service; shows a red dot in the collapsed pill.</summary>
     [ObservableProperty] private bool _isMicMuted;
 }

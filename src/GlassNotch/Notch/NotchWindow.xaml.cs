@@ -48,7 +48,8 @@ public partial class NotchWindow : Window
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(NotchViewModel.SelectedTab)) ShowTab(vm.SelectedTab);
-            if (e.PropertyName is nameof(NotchViewModel.IsPlaying) or nameof(NotchViewModel.IsMicMuted)) UpdateMini();
+            if (e.PropertyName is nameof(NotchViewModel.IsPlaying) or nameof(NotchViewModel.IsMicMuted)
+                or nameof(NotchViewModel.MiniCover)) UpdateMini();
         };
         SourceInitialized += (_, _) =>
         {
@@ -122,8 +123,25 @@ public partial class NotchWindow : Window
 
     private void UpdateMini()
     {
-        MiniMusic.Visibility = ViewModel.IsPlaying ? Visibility.Visible : Visibility.Collapsed;
+        var playing = ViewModel.IsPlaying;
+        MiniCoverBrush.ImageSource = ViewModel.MiniCover;
+        MiniCover.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+        MiniWave.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
         MiniMic.Visibility = ViewModel.IsMicMuted ? Visibility.Visible : Visibility.Collapsed;
+
+        var i = 0;
+        foreach (System.Windows.Shapes.Rectangle bar in MiniWave.Children)
+        {
+            var scale = (System.Windows.Media.ScaleTransform)bar.RenderTransform;
+            if (playing)
+            {
+                var anim = new DoubleAnimation(0.3, 1.0, new Duration(TimeSpan.FromMilliseconds(380 + 110 * i)))
+                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
+                scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, anim);
+            }
+            else scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+            i++;
+        }
     }
 
     private bool CursorInsidePill()

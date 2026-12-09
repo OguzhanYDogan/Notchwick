@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using GlassNotch.Core.Settings;
 using GlassNotch.Notch;
+using GlassNotch.Notch.Tabs;
 using GlassNotch.Services;
 using Forms = System.Windows.Forms;
 
@@ -28,14 +29,34 @@ public partial class App : Application
 
         Settings = SettingsStore.Load();
         var vm = new NotchViewModel();
+
+        Media = new MediaService();
+        _mediaVm = new MediaViewModel(Media);
+        Media.Changed += (state, cover) => { vm.IsPlaying = state.IsPlaying; vm.MiniCover = cover; };
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(NotchViewModel.IsExpanded)) OnExpandedChanged(vm.IsExpanded);
+        };
+        _ = Media.StartAsync();
+
         Notch = new NotchWindow(vm, CreateTab);
         Notch.Show();
         CreateTray();
     }
 
+    private MediaViewModel? _mediaVm;
+    public static MediaService? Media { get; private set; }
+
+    /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
+    private void OnExpandedChanged(bool expanded)
+    {
+        _mediaVm?.SetActive(expanded);
+    }
+
     /// <summary>Builds the view for a notch tab; tabs not implemented yet return null (placeholder).</summary>
     private FrameworkElement? CreateTabOrNull(NotchTab tab) => tab switch
     {
+        NotchTab.Media => new MediaTab(_mediaVm!),
         _ => null,
     };
 
