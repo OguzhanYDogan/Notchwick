@@ -25,6 +25,13 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Error("domain", args.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, args) => { Log.Error("task", args.Exception); args.SetObserved(); };
 
+        if (e.Args is ["--diag", var diagFile])
+        {
+            RunDiagnostics(diagFile);
+            Shutdown();
+            return;
+        }
+
         _singleInstance = new Mutex(true, "GlassNotch.SingleInstance", out var isNew);
         if (!isNew) { Shutdown(); return; }
 
@@ -43,15 +50,37 @@ public partial class App : Application
         Clipboard = new ClipboardService(new ClipboardStore(Log.Folder), Settings.ClipboardLimit);
         _clipboardVm = new ClipboardViewModel(Clipboard);
 
+        try
+        {
+            Audio = new AudioDeviceService();
+            _audioVm = new AudioViewModel(Audio);
+            Audio.Changed += () => vm.IsMicMuted = Audio.MicMuted;
+            vm.IsMicMuted = Audio.MicMuted;
+        }
+        catch (Exception ex) { Log.Error("audio.init", ex); }
+
         Notch = new NotchWindow(vm, CreateTab);
         Notch.Show();
         CreateTray();
     }
 
+    /// <summary>Read-only probes of every service; see <see cref="Diagnostics"/>.</summary>
+    private static void RunDiagnostics(string file)
+    {
+        using var audio = new AudioDeviceService();
+        Diagnostics.Register("audio.outputs", () => string.Join(" | ", audio.Devices.Outputs.Select(d => (d.IsDefault ? "*" : "") + d.Name)));
+        Diagnostics.Register("audio.inputs", () => string.Join(" | ", audio.Devices.Inputs.Select(d => (d.IsDefault ? "*" : "") + d.Name)));
+        Diagnostics.Register("audio.output", () => $"vol={audio.OutputVolume:0.00} muted={audio.OutputMuted}");
+        Diagnostics.Register("audio.input", () => $"vol={audio.InputVolume:0.00} muted={audio.MicMuted}");
+        Diagnostics.Write(file);
+    }
+
     private MediaViewModel? _mediaVm;
     private ClipboardViewModel? _clipboardVm;
+    private AudioViewModel? _audioVm;
     public static MediaService? Media { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
+    public static AudioDeviceService? Audio { get; private set; }
 
     /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
     private void OnExpandedChanged(bool expanded)
@@ -64,6 +93,7 @@ public partial class App : Application
     {
         NotchTab.Media => new MediaTab(_mediaVm!),
         NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
+        NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
         _ => null,
     };
 
@@ -106,6 +136,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         Clipboard?.Dispose();
+        Audio?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _singleInstance?.Dispose();
         base.OnExit(e);
