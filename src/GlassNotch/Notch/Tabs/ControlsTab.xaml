@@ -79,14 +79,15 @@
                                 <Setter TargetName="Bg" Property="Background" Value="{StaticResource TileHoverBrush}" />
                             </Trigger>
                             <Trigger Property="Tag" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Bg" Property="Background" Value="#FFF2F2F2" />
+                                <Setter Property="Foreground" Value="#FF141414" />
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="Tag" Value="True" />
                                     <Condition Property="IsMouseOver" Value="True" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Bg" Property="Background" Value="#FF3A7AEB" />
+                                <Setter TargetName="Bg" Property="Background" Value="#FFFFFFFF" />
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -128,8 +129,8 @@
                                 <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
                             </Trigger>
                             <Trigger Property="Tag" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{StaticResource AccentBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                <Setter TargetName="Bg" Property="Background" Value="#FFF2F2F2" />
+                                <Setter Property="Foreground" Value="#FF141414" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
