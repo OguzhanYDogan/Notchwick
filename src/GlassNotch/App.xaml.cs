@@ -44,6 +44,8 @@ public partial class App : Application
         vm.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(NotchViewModel.IsExpanded)) OnExpandedChanged(vm.IsExpanded);
+            if (args.PropertyName is nameof(NotchViewModel.IsExpanded) or nameof(NotchViewModel.SelectedTab))
+                UpdateStatsActive(vm);
         };
         _ = Media.StartAsync();
 
@@ -59,6 +61,9 @@ public partial class App : Application
         }
         catch (Exception ex) { Log.Error("audio.init", ex); }
 
+        Stats = new SystemStatsService();
+        _systemVm = new SystemViewModel(Stats);
+
         Notch = new NotchWindow(vm, CreateTab);
         Notch.Show();
         CreateTray();
@@ -72,12 +77,19 @@ public partial class App : Application
         Diagnostics.Register("audio.inputs", () => string.Join(" | ", audio.Devices.Inputs.Select(d => (d.IsDefault ? "*" : "") + d.Name)));
         Diagnostics.Register("audio.output", () => $"vol={audio.OutputVolume:0.00} muted={audio.OutputMuted}");
         Diagnostics.Register("audio.input", () => $"vol={audio.InputVolume:0.00} muted={audio.MicMuted}");
+        Diagnostics.Register("stats", () =>
+        {
+            var s = new SystemStatsService().SampleNow();
+            return $"cpu={s.Cpu:0} gpu={(s.Gpu is { } g ? g.ToString("0") : "n/a")} ram={s.RamPercent:0}% {s.RamUsedGb:0.0}/{s.RamTotalGb:0.0}GB";
+        });
         Diagnostics.Write(file);
     }
 
     private MediaViewModel? _mediaVm;
     private ClipboardViewModel? _clipboardVm;
     private AudioViewModel? _audioVm;
+    private SystemViewModel? _systemVm;
+    public static SystemStatsService? Stats { get; private set; }
     public static MediaService? Media { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
@@ -88,12 +100,20 @@ public partial class App : Application
         _mediaVm?.SetActive(expanded);
     }
 
+    /// <summary>System stats only sample while the System tab is actually on screen.</summary>
+    private static void UpdateStatsActive(NotchViewModel vm)
+    {
+        if (vm.IsExpanded && vm.SelectedTab == NotchTab.System) Stats?.Start();
+        else Stats?.Stop();
+    }
+
     /// <summary>Builds the view for a notch tab; tabs not implemented yet return null (placeholder).</summary>
     private FrameworkElement? CreateTabOrNull(NotchTab tab) => tab switch
     {
         NotchTab.Media => new MediaTab(_mediaVm!),
         NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
         NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
+        NotchTab.System => new SystemTab(_systemVm!),
         _ => null,
     };
 
