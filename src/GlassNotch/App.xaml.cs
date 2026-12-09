@@ -1,0 +1,183 @@
+using System.IO;
+using System.Windows;
+using GlassNotch.Core.Clipboard;
+using GlassNotch.Core.Settings;
+using GlassNotch.Notch;
+using GlassNotch.Notch.Tabs;
+using GlassNotch.Services;
+using Forms = System.Windows.Forms;
+
+namespace GlassNotch;
+
+public partial class App : Application
+{
+    private Mutex? _singleInstance;
+    private Forms.NotifyIcon? _tray;
+
+    public static SettingsStore SettingsStore { get; } = new(Path.Combine(Log.Folder, "settings.json"));
+    public static AppSettings Settings { get; private set; } = new();
+    public static NotchWindow? Notch { get; private set; }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        DispatcherUnhandledException += (_, args) => { Log.Error("dispatcher", args.Exception); args.Handled = true; };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Error("domain", args.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, args) => { Log.Error("task", args.Exception); args.SetObserved(); };
+
+        if (e.Args is ["--diag", var diagFile])
+        {
+            RunDiagnostics(diagFile);
+            Shutdown();
+            return;
+        }
+
+        _singleInstance = new Mutex(true, "GlassNotch.SingleInstance", out var isNew);
+        if (!isNew) { Shutdown(); return; }
+
+        Settings = SettingsStore.Load();
+        var vm = new NotchViewModel();
+
+        Media = new MediaService();
+        _mediaVm = new MediaViewModel(Media);
+        Media.Changed += (state, cover) => { vm.IsPlaying = state.IsPlaying; vm.MiniCover = cover; };
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(NotchViewModel.IsExpanded)) OnExpandedChanged(vm.IsExpanded);
+            if (args.PropertyName is nameof(NotchViewModel.IsExpanded) or nameof(NotchViewModel.SelectedTab))
+                UpdateStatsActive(vm);
+        };
+        _ = Media.StartAsync();
+
+        Clipboard = new ClipboardService(new ClipboardStore(Log.Folder), Settings.ClipboardLimit);
+        _clipboardVm = new ClipboardViewModel(Clipboard);
+
+        try
+        {
+            Audio = new AudioDeviceService();
+            _audioVm = new AudioViewModel(Audio);
+            Audio.Changed += () => vm.IsMicMuted = Audio.MicMuted;
+            vm.IsMicMuted = Audio.MicMuted;
+        }
+        catch (Exception ex) { Log.Error("audio.init", ex); }
+
+        Stats = new SystemStatsService();
+        _systemVm = new SystemViewModel(Stats);
+
+        _controlsVm = new ControlsViewModel(new BrightnessService(), new RadioService(), new PowerModeService(),
+            new NightLightService(), new BatteryService(), Audio);
+
+        Notch = new NotchWindow(vm, CreateTab);
+        Notch.Show();
+        CreateTray();
+    }
+
+    /// <summary>Read-only probes of every service; see <see cref="Diagnostics"/>.</summary>
+    private static void RunDiagnostics(string file)
+    {
+        using var audio = new AudioDeviceService();
+        Diagnostics.Register("audio.outputs", () => string.Join(" | ", audio.Devices.Outputs.Select(d => (d.IsDefault ? "*" : "") + d.Name)));
+        Diagnostics.Register("audio.inputs", () => string.Join(" | ", audio.Devices.Inputs.Select(d => (d.IsDefault ? "*" : "") + d.Name)));
+        Diagnostics.Register("audio.output", () => $"vol={audio.OutputVolume:0.00} muted={audio.OutputMuted}");
+        Diagnostics.Register("audio.input", () => $"vol={audio.InputVolume:0.00} muted={audio.MicMuted}");
+        Diagnostics.Register("stats", () =>
+        {
+            var s = new SystemStatsService().SampleNow();
+            return $"cpu={s.Cpu:0} gpu={(s.Gpu is { } g ? g.ToString("0") : "n/a")} ram={s.RamPercent:0}% {s.RamUsedGb:0.0}/{s.RamTotalGb:0.0}GB";
+        });
+        var brightness = new BrightnessService();
+        Diagnostics.Register("brightness", () => brightness.IsSupported ? $"supported level={brightness.Get()}" : "unsupported");
+        Diagnostics.Register("power", () => new PowerModeService().Get().ToString());
+        Diagnostics.Register("nightlight", () => new NightLightService().Get()?.ToString() ?? "unknown format");
+        Diagnostics.Register("battery", () => BatteryService.Read().ToString());
+        var radios = new RadioService();
+        Diagnostics.Register("wifi", () => Task.Run(() => radios.GetAsync(RadioKind.WiFi)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
+        Diagnostics.Register("bluetooth", () => Task.Run(() => radios.GetAsync(RadioKind.Bluetooth)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
+        Diagnostics.Write(file);
+    }
+
+    private MediaViewModel? _mediaVm;
+    private ClipboardViewModel? _clipboardVm;
+    private AudioViewModel? _audioVm;
+    private SystemViewModel? _systemVm;
+    private ControlsViewModel? _controlsVm;
+    public static SystemStatsService? Stats { get; private set; }
+    public static MediaService? Media { get; private set; }
+    public static ClipboardService? Clipboard { get; private set; }
+    public static AudioDeviceService? Audio { get; private set; }
+
+    /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
+    private void OnExpandedChanged(bool expanded)
+    {
+        _mediaVm?.SetActive(expanded);
+    }
+
+    /// <summary>System stats only sample while the System tab is actually on screen.</summary>
+    private void UpdateStatsActive(NotchViewModel vm)
+    {
+        if (vm.IsExpanded && vm.SelectedTab == NotchTab.System) Stats?.Start();
+        else Stats?.Stop();
+
+        // Controls re-read the machine state each time the tab comes into view.
+        var controlsVisible = vm.IsExpanded && vm.SelectedTab == NotchTab.Controls;
+        if (controlsVisible != _controlsVisible) { _controlsVisible = controlsVisible; _controlsVm?.SetActive(controlsVisible); }
+    }
+
+    private bool _controlsVisible;
+
+    /// <summary>Builds the view for a notch tab; tabs not implemented yet return null (placeholder).</summary>
+    private FrameworkElement? CreateTabOrNull(NotchTab tab) => tab switch
+    {
+        NotchTab.Media => new MediaTab(_mediaVm!),
+        NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
+        NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
+        NotchTab.System => new SystemTab(_systemVm!),
+        NotchTab.Controls => new ControlsTab(_controlsVm!),
+        _ => null,
+    };
+
+    private FrameworkElement CreateTab(NotchTab tab) =>
+        CreateTabOrNull(tab) ?? new System.Windows.Controls.TextBlock
+        {
+            Text = tab.ToString(),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = (System.Windows.Media.Brush)FindResource("SubTextBrush"),
+        };
+
+    private void CreateTray()
+    {
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Ayarlar", null, (_, _) => Notch?.Open(NotchTab.Settings));
+        var restore = new Forms.ToolStripMenuItem("Windows görev çubuğunu geri getir") { Enabled = false, Name = "restoreTaskbar" };
+        menu.Items.Add(restore);
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add("Çıkış", null, (_, _) => ExitApp());
+
+        using var iconStream = GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"))!.Stream;
+        _tray = new Forms.NotifyIcon
+        {
+            Icon = new System.Drawing.Icon(iconStream),
+            Text = "GlassNotch",
+            ContextMenuStrip = menu,
+            Visible = true,
+        };
+        _tray.MouseClick += (_, a) => { if (a.Button == Forms.MouseButtons.Left) Notch?.Toggle(); };
+    }
+
+    public static Forms.ContextMenuStrip? TrayMenu => (Current as App)?._tray?.ContextMenuStrip;
+
+    public void ExitApp()
+    {
+        Shutdown();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Clipboard?.Dispose();
+        Audio?.Dispose();
+        if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
+        _singleInstance?.Dispose();
+        base.OnExit(e);
+    }
+}

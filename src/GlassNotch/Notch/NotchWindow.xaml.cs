@@ -1,0 +1,198 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using GlassNotch.Core.Geometry;
+using GlassNotch.Interop;
+
+namespace GlassNotch.Notch;
+
+public partial class NotchWindow : Window
+{
+    public const double CollapsedWidth = 200, CollapsedHeight = 26;
+    public const double ExpandedWidth = 560, ExpandedHeight = 264;
+    private static readonly TimeSpan OpenDelay = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan CloseDelay = TimeSpan.FromMilliseconds(400);
+    private static readonly Duration AnimDuration = new(TimeSpan.FromMilliseconds(250));
+
+    private static readonly (NotchTab Tab, string Glyph, string Tip)[] Tabs =
+    [
+        (NotchTab.Media, "", "Medya"),
+        (NotchTab.Clipboard, "", "Pano"),
+        (NotchTab.Audio, "", "Ses cihazları"),
+        (NotchTab.System, "", "Sistem"),
+        (NotchTab.Controls, "", "Kontrol paneli"),
+        (NotchTab.Settings, "", "Ayarlar"),
+    ];
+
+    private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private readonly Dictionary<NotchTab, FrameworkElement> _tabViews = new();
+    private readonly Func<NotchTab, FrameworkElement>? _tabFactory;
+    private DateTime? _insideSince, _outsideSince;
+    private nint _hwnd;
+
+    public NotchViewModel ViewModel { get; }
+
+    /// <summary>When true the notch stays open regardless of the cursor (e.g. while a text box has focus).</summary>
+    public bool Pinned { get; set; }
+
+    public NotchWindow(NotchViewModel vm, Func<NotchTab, FrameworkElement>? tabFactory = null)
+    {
+        InitializeComponent();
+        ViewModel = vm;
+        _tabFactory = tabFactory;
+        DataContext = vm;
+        BuildTabBar();
+        Reposition();
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(NotchViewModel.SelectedTab)) ShowTab(vm.SelectedTab);
+            if (e.PropertyName is nameof(NotchViewModel.IsPlaying) or nameof(NotchViewModel.IsMicMuted)
+                or nameof(NotchViewModel.MiniCover)) UpdateMini();
+        };
+        SourceInitialized += (_, _) =>
+        {
+            _hwnd = new WindowInteropHelper(this).Handle;
+            NativeMethods.AddExStyle(_hwnd, NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE);
+        };
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Reposition);
+        _hoverTimer.Tick += (_, _) => OnHoverTick();
+        _hoverTimer.Start();
+        ShowTab(vm.SelectedTab);
+    }
+
+    public void Reposition()
+    {
+        var r = NotchGeometry.TopCenter(
+            new GRect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight),
+            ExpandedWidth, ExpandedHeight);
+        Left = r.X;
+        Top = r.Y;
+    }
+
+    /// <summary>Opens the notch on a given tab (tray menu, hotkey).</summary>
+    public void Open(NotchTab tab)
+    {
+        ViewModel.SelectedTab = tab;
+        SetExpanded(true);
+    }
+
+    public void Toggle()
+    {
+        if (ViewModel.IsExpanded) { Pinned = false; SetExpanded(false); }
+        else SetExpanded(true);
+    }
+
+    /// <summary>Lets the window take keyboard focus (for text input); undone on collapse.</summary>
+    public void AllowActivation()
+    {
+        if (_hwnd == 0) return;
+        NativeMethods.RemoveExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
+        Pinned = true;
+        Activate();
+    }
+
+    private void BuildTabBar()
+    {
+        foreach (var (tab, glyph, tip) in Tabs)
+        {
+            var b = new Button { Content = glyph, ToolTip = tip, Style = (Style)FindResource("TabButton"), Tag = false };
+            b.Click += (_, _) => ViewModel.SelectedTab = tab;
+            TabBar.Children.Add(b);
+        }
+    }
+
+    private void ShowTab(NotchTab tab)
+    {
+        for (var i = 0; i < Tabs.Length; i++)
+            ((Button)TabBar.Children[i]).Tag = Tabs[i].Tab == tab;
+        if (!_tabViews.TryGetValue(tab, out var view))
+        {
+            view = _tabFactory?.Invoke(tab) ?? new TextBlock
+            {
+                Text = Tabs.First(t => t.Tab == tab).Tip,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (System.Windows.Media.Brush)FindResource("SubTextBrush"),
+            };
+            _tabViews[tab] = view;
+        }
+        TabHost.Content = view;
+    }
+
+    private void UpdateMini()
+    {
+        var playing = ViewModel.IsPlaying;
+        MiniCoverBrush.ImageSource = ViewModel.MiniCover;
+        MiniCover.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+        MiniWave.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+        MiniMic.Visibility = ViewModel.IsMicMuted ? Visibility.Visible : Visibility.Collapsed;
+
+        var i = 0;
+        foreach (System.Windows.Shapes.Rectangle bar in MiniWave.Children)
+        {
+            var scale = (System.Windows.Media.ScaleTransform)bar.RenderTransform;
+            if (playing)
+            {
+                var anim = new DoubleAnimation(0.3, 1.0, new Duration(TimeSpan.FromMilliseconds(380 + 110 * i)))
+                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
+                scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, anim);
+            }
+            else scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+            i++;
+        }
+    }
+
+    private bool CursorInsidePill()
+    {
+        if (!IsLoaded || !NativeMethods.GetCursorPos(out var p)) return false;
+        var topLeft = Pill.PointToScreen(new Point(0, 0));
+        var bottomRight = Pill.PointToScreen(new Point(Pill.ActualWidth, Pill.ActualHeight));
+        // A thin strip above y=0 is never reachable, so the very top pixel row counts as inside.
+        return p.X >= topLeft.X && p.X <= bottomRight.X && p.Y >= topLeft.Y - 1 && p.Y <= bottomRight.Y;
+    }
+
+    private void OnHoverTick()
+    {
+        var inside = CursorInsidePill();
+        var now = DateTime.UtcNow;
+        if (inside) { _outsideSince = null; _insideSince ??= now; }
+        else { _insideSince = null; _outsideSince ??= now; }
+
+        if (!ViewModel.IsExpanded && inside && now - _insideSince >= OpenDelay) SetExpanded(true);
+        else if (ViewModel.IsExpanded && !inside && !Pinned && now - _outsideSince >= CloseDelay) SetExpanded(false);
+    }
+
+    private void SetExpanded(bool expanded)
+    {
+        if (ViewModel.IsExpanded == expanded) return;
+        ViewModel.IsExpanded = expanded;
+        Topmost = false; Topmost = true; // re-assert z-order above other topmost windows
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        Pill.BeginAnimation(WidthProperty, new DoubleAnimation(expanded ? ExpandedWidth : CollapsedWidth, AnimDuration) { EasingFunction = ease });
+        Pill.BeginAnimation(HeightProperty, new DoubleAnimation(expanded ? ExpandedHeight : CollapsedHeight, AnimDuration) { EasingFunction = ease });
+        Pill.CornerRadius = new CornerRadius(0, 0, expanded ? 26 : 13, expanded ? 26 : 13);
+        Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(expanded ? 0 : 1, AnimDuration));
+
+        if (expanded)
+        {
+            Expanded.Visibility = Visibility.Visible;
+            Mini.Visibility = Visibility.Collapsed;
+            Expanded.BeginAnimation(OpacityProperty, new DoubleAnimation(1, AnimDuration));
+        }
+        else
+        {
+            Pinned = false;
+            if (_hwnd != 0) NativeMethods.AddExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
+            var fade = new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(120)));
+            fade.Completed += (_, _) =>
+            {
+                if (ViewModel.IsExpanded) return;
+                Expanded.Visibility = Visibility.Collapsed;
+                Mini.Visibility = Visibility.Visible;
+            };
+            Expanded.BeginAnimation(OpacityProperty, fade);
+        }
+    }
+}
