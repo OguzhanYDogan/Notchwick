@@ -9,7 +9,6 @@
             <Setter Property="Minimum" Value="0" />
             <Setter Property="Maximum" Value="100" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsMoveToPointEnabled" Value="True" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
@@ -149,13 +148,13 @@
         </Grid.ColumnDefinitions>
 
         <Grid>
-            <Slider Style="{StaticResource VerticalSlider}" Value="{Binding Brightness}" Tag="&#xE706;"
+            <Slider x:Name="BrightnessSlider" Style="{StaticResource VerticalSlider}" Value="{Binding Brightness}" Tag="&#xE706;"
                     IsEnabled="{Binding BrightnessSupported}" ToolTip="Parlaklık" />
             <TextBlock Text="Harici&#x0a;ekran" FontSize="10" TextAlignment="Center" Foreground="{StaticResource SubTextBrush}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                        x:Name="NoBrightness" />
         </Grid>
-        <Slider Grid.Column="2" Style="{StaticResource VerticalSlider}" Value="{Binding Volume}" Tag="{Binding VolumeGlyph}"
+        <Slider x:Name="VolumeSlider" Grid.Column="2" Style="{StaticResource VerticalSlider}" Value="{Binding Volume}" Tag="{Binding VolumeGlyph}"
                 IsEnabled="{Binding HasVolume}" ToolTip="Ses" />
 
         <Grid Grid.Column="4">
