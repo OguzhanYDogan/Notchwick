@@ -26,6 +26,24 @@ public sealed class SmoothSlider
         // Clip to the rounded tile so the fill never pokes out of the corners (e.g. at 100%).
         slider.SizeChanged += (_, e) =>
             slider.Clip = new RectangleGeometry(new Rect(e.NewSize), CornerRadius, CornerRadius);
+        slider.SizeChanged += (_, _) => UpdateTextColor();
+        slider.ValueChanged += (_, _) => UpdateTextColor();
+        slider.Loaded += (_, _) => UpdateTextColor();
+    }
+
+    private static readonly Brush LightText = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)));
+    private static readonly Brush DarkText = Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x14)));
+    private static Brush Freeze(Brush b) { b.Freeze(); return b; }
+
+    /// <summary>The value label sits at the top; once the light fill reaches it, switch it to dark text.</summary>
+    private void UpdateTextColor()
+    {
+        if (_slider.Template?.FindName("ValueText", _slider) is not TextBlock text || _slider.ActualHeight <= 0) return;
+        var range = _slider.Maximum - _slider.Minimum;
+        var fraction = range <= 0 ? 0 : (_slider.Value - _slider.Minimum) / range;
+        var fillTop = _slider.ActualHeight * (1 - fraction);
+        var textMiddle = text.Margin.Top + text.ActualHeight / 2;
+        text.Foreground = fillTop <= textMiddle ? DarkText : LightText;
     }
 
     public static void Attach(Slider slider) => _ = new SmoothSlider(slider);
