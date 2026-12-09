@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using GlassNotch.Core.Clipboard;
 using GlassNotch.Core.Settings;
 using GlassNotch.Notch;
 using GlassNotch.Notch.Tabs;
@@ -39,13 +40,18 @@ public partial class App : Application
         };
         _ = Media.StartAsync();
 
+        Clipboard = new ClipboardService(new ClipboardStore(Log.Folder), Settings.ClipboardLimit);
+        _clipboardVm = new ClipboardViewModel(Clipboard);
+
         Notch = new NotchWindow(vm, CreateTab);
         Notch.Show();
         CreateTray();
     }
 
     private MediaViewModel? _mediaVm;
+    private ClipboardViewModel? _clipboardVm;
     public static MediaService? Media { get; private set; }
+    public static ClipboardService? Clipboard { get; private set; }
 
     /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
     private void OnExpandedChanged(bool expanded)
@@ -57,6 +63,7 @@ public partial class App : Application
     private FrameworkElement? CreateTabOrNull(NotchTab tab) => tab switch
     {
         NotchTab.Media => new MediaTab(_mediaVm!),
+        NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
         _ => null,
     };
 
@@ -98,6 +105,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Clipboard?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _singleInstance?.Dispose();
         base.OnExit(e);
