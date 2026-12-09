@@ -41,7 +41,7 @@ public partial class ControlsViewModel : ObservableObject
 
     public string WifiSub => State(WifiOn);
     public string BluetoothSub => State(BluetoothOn);
-    public string NightLightSub => NightLightOn == null ? "Ayarlar" : State(NightLightOn);
+    public string NightLightSub => NightLightOn == null ? "Kullanılamıyor" : State(NightLightOn);
     public string MuteSub => Muted ? "Açık" : "Kapalı";
     public string VolumeGlyph => Muted ? "\uE74F" : "\uE767";
 
@@ -134,10 +134,16 @@ public partial class ControlsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ToggleNightLight()
+    private async Task ToggleNightLight()
     {
-        if (NightLightOn is { } on && _nightLight.TrySet(!on)) NightLightOn = _nightLight.Get();
-        else Open("ms-settings:nightlight");
+        // Toggle in place, like Quick Settings; never opens the Settings app.
+        var current = _nightLight.Get();
+        if (current is not { } on) { NightLightOn = null; return; }
+        if (!_nightLight.TrySet(!on)) return;
+        NightLightOn = !on;
+        // Windows may rewrite the value when it applies it; show what it settled on.
+        await Task.Delay(400);
+        NightLightOn = _nightLight.Get();
     }
 
     [RelayCommand] private void OpenFocus() => Open("ms-settings:quiethours");

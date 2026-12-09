@@ -47,3 +47,38 @@ public class NightLightBlobTests
         Assert.False(NightLightBlob.IsKnown(fresh));
     }
 }
+
+public class NightLightBlobTimestampTests
+{
+    // Exact value read from a Windows 11 machine after toggling night light off in Quick Settings.
+    private static readonly byte[] RealOff =
+    [
+        0x43, 0x42, 0x01, 0x00, 0x0A, 0x02, 0x01, 0x00, 0x2A, 0x06, 0xD2, 0x8D, 0xE4, 0xD8, 0x06, 0x2A,
+        0x2B, 0x0E, 0x13, 0x43, 0x42, 0x01, 0x00, 0xD0, 0x0A, 0x02, 0xC6, 0x14, 0xFC, 0xFB, 0xFA, 0xBE,
+        0x91, 0xF6, 0xE1, 0xEE, 0x01, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    private static long Varint(byte[] d, int start, int len)
+    {
+        long v = 0;
+        for (var i = 0; i < len; i++) v |= (long)(d[start + i] & 0x7F) << (7 * i);
+        return v;
+    }
+
+    [Fact]
+    public void RealBlob_IsKnownAndOff()
+    {
+        Assert.True(NightLightBlob.IsKnown(RealOff));
+        Assert.False(NightLightBlob.IsOn(RealOff));
+    }
+
+    [Fact]
+    public void Write_StampsCurrentUnixTime()
+    {
+        var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_123);
+        var on = NightLightBlob.WithState(RealOff, true, now)!;
+        Assert.True(NightLightBlob.IsOn(on));
+        Assert.Equal(1_800_000_123, Varint(on, 10, 5));
+        Assert.Equal(RealOff[15..18], on[15..18]); // header after the timestamp untouched
+    }
+}
