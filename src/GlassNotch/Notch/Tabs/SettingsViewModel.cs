@@ -12,10 +12,13 @@ public partial class SettingsViewModel : ObservableObject
     private readonly SettingsStore _store;
     private readonly StartupService _startup;
     private readonly ClipboardService _clipboard;
+    private readonly BannerService _banners;
     private bool _loading;
 
     [ObservableProperty] private bool _startWithWindows;
     [ObservableProperty] private string? _startupError;
+    [ObservableProperty] private bool _hideBanners;
+
     [ObservableProperty] private double _clipboardLimit;
     [ObservableProperty] private int _clipboardCount;
 
@@ -29,12 +32,13 @@ public partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<HotkeyRow> HotkeyRows { get; }
 
     public SettingsViewModel(AppSettings settings, SettingsStore store, StartupService startup, ClipboardService clipboard,
-        HotkeyService? hotkeys)
+        HotkeyService? hotkeys, BannerService banners)
     {
         _settings = settings;
         _store = store;
         _startup = startup;
         _clipboard = clipboard;
+        _banners = banners;
         HotkeyRows = GlassNotch.Core.Settings.Hotkeys.Defaults
             .Select(h => new HotkeyRow(NameOf(h.Action), h.Display, hotkeys?.IsAvailable(h) == true)).ToList();
         _disarm.Tick += (_, _) => { _disarm.Stop(); ClearArmed = false; };
@@ -47,6 +51,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         _loading = true;
         StartWithWindows = _startup.IsEnabled;
+        HideBanners = _banners.IsActive;
         StartupError = null;
         ClipboardLimit = SettingsRules.ClipboardLimit(_settings.ClipboardLimit);
         ClipboardCount = _clipboard.History.Items.Count(i => !i.Pinned);
@@ -65,6 +70,14 @@ public partial class SettingsViewModel : ObservableObject
             return;
         }
         StartupError = null;
+    }
+
+    partial void OnHideBannersChanged(bool value)
+    {
+        if (_loading) return;
+        _banners.SetActive(value);
+        _settings.HideWindowsBanners = value;
+        Save();
     }
 
     partial void OnClipboardLimitChanged(double value)

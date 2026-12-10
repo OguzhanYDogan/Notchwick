@@ -78,7 +78,10 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <TextBlock Text="Oturum açınca GlassNotch kendiliğinden açılır." Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding HideBanners}" Margin="0,10,0,0"
+                          ToolTip="Bildirimler sağ alttaki Windows baloncuğu yerine yalnızca notch'ta görünür; bildirim merkezinde (Win+N) durmaya devam eder. GlassNotch kapanınca Windows baloncukları geri gelir.">
+                    <TextBlock Text="Windows bildirim baloncuklarını gizle" FontSize="13" TextWrapping="Wrap" />
+                </CheckBox>
 
                 <TextBlock Text="Kısayollar" Style="{StaticResource CardTitle}" Margin="0,14,0,6" />
                 <ItemsControl ItemsSource="{Binding HotkeyRows}" Focusable="False">

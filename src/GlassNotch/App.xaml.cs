@@ -22,7 +22,11 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += (_, args) => { Log.Error("dispatcher", args.Exception); args.Handled = true; };
-        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Error("domain", args.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            Log.Error("domain", args.ExceptionObject as Exception);
+            try { Banners?.Dispose(); } catch { /* undone at the next start anyway */ }
+        };
         TaskScheduler.UnobservedTaskException += (_, args) => { Log.Error("task", args.Exception); args.SetObserved(); };
 
         if (e.Args is ["--diag", var diagFile])
@@ -53,7 +57,10 @@ public partial class App : Application
         _clipboardVm = new ClipboardViewModel(Clipboard);
         try { Hotkeys = new HotkeyService(GlassNotch.Core.Settings.Hotkeys.Defaults); }
         catch (Exception ex) { Log.Error("hotkeys.init", ex); }
-        _settingsVm = new SettingsViewModel(Settings, SettingsStore, new StartupService(), Clipboard, Hotkeys);
+        Banners = new BannerService();
+        Banners.RecoverIfNeeded();
+        if (Settings.HideWindowsBanners) Banners.SetActive(true);
+        _settingsVm = new SettingsViewModel(Settings, SettingsStore, new StartupService(), Clipboard, Hotkeys, Banners);
 
         try
         {
@@ -136,6 +143,13 @@ public partial class App : Application
         Diagnostics.Register("wifi", () => Task.Run(() => radios.GetAsync(RadioKind.WiFi)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
         Diagnostics.Register("bluetooth", () => Task.Run(() => radios.GetAsync(RadioKind.Bluetooth)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
         Diagnostics.Register("fullscreen", () => FullscreenService.Probe().Detail); // read-only
+        Diagnostics.Register("banners", () => // read-only: what the "hide banners" switch would change
+        {
+            var apps = BannerService.ReadApps();
+            var plan = GlassNotch.Core.Notifications.BannerPlan.Hide(apps, new Dictionary<string, int?>());
+            return $"apps={apps.Count} wouldHide={plan.ToHide.Count} alreadyOff={string.Join(",", apps.Where(a => a.ShowBanner == 0).Select(a => a.AppKey))} " +
+                   $"notInCenter={string.Join(",", apps.Where(a => a.ShowInActionCenter == 0).Select(a => a.AppKey))} backup={File.Exists(Path.Combine(Log.Folder, "banner-backup.json"))}";
+        });
         Diagnostics.Write(file);
     }
 
@@ -152,6 +166,7 @@ public partial class App : Application
     public static AudioDeviceService? Audio { get; private set; }
     public static HotkeyService? Hotkeys { get; private set; }
     public static FullscreenService? Fullscreen { get; private set; }
+    public static BannerService? Banners { get; private set; }
 
     /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
     private void OnExpandedChanged(bool expanded)
@@ -226,6 +241,7 @@ public partial class App : Application
         Audio?.Dispose();
         Hotkeys?.Dispose();
         Fullscreen?.Dispose();
+        Banners?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _singleInstance?.Dispose();
         base.OnExit(e);
