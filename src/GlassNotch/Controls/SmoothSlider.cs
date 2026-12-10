@@ -14,7 +14,7 @@ public sealed class SmoothSlider
     private const double Ease = 0.3, WheelStep = 5, CornerRadius = 16;
     private readonly Slider _slider;
     private double _target;
-    private bool _animating;
+    private bool _animating, _labelHooked;
 
     private SmoothSlider(Slider slider)
     {
@@ -31,19 +31,26 @@ public sealed class SmoothSlider
         slider.Loaded += (_, _) => UpdateTextColor();
     }
 
-    private static readonly Brush LightText = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)));
-    private static readonly Brush DarkText = Freeze(new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x14)));
-    private static Brush Freeze(Brush b) { b.Freeze(); return b; }
-
-    /// <summary>The value label sits at the top; once the light fill reaches it, switch it to dark text.</summary>
+    /// <summary>
+    /// The value label has a light copy and a dark copy stacked on top of each other. The dark copy is clipped
+    /// to the part below the fill's top edge, so the label splits exactly where the light fill cuts through it.
+    /// </summary>
     private void UpdateTextColor()
     {
-        if (_slider.Template?.FindName("ValueText", _slider) is not TextBlock text || _slider.ActualHeight <= 0) return;
+        if (_slider.Template?.FindName("ValueTextDark", _slider) is not TextBlock dark || _slider.ActualHeight <= 0) return;
+        if (!_labelHooked)
+        {
+            // The label's size changes with its digit count (5 → 100) and is unknown until first layout.
+            _labelHooked = true;
+            dark.SizeChanged += (_, _) => UpdateTextColor();
+        }
         var range = _slider.Maximum - _slider.Minimum;
         var fraction = range <= 0 ? 0 : (_slider.Value - _slider.Minimum) / range;
         var fillTop = _slider.ActualHeight * (1 - fraction);
-        var textMiddle = text.Margin.Top + text.ActualHeight / 2;
-        text.Foreground = fillTop <= textMiddle ? DarkText : LightText;
+        // Fill top in the label's own coordinates (the label is top-aligned at Margin.Top).
+        var cut = Math.Clamp(fillTop - dark.Margin.Top, 0, Math.Max(dark.ActualHeight, 0));
+        var height = Math.Max(dark.ActualHeight - cut, 0);
+        dark.Clip = new RectangleGeometry(new Rect(-2, cut, dark.ActualWidth + 4, height));
     }
 
     public static void Attach(Slider slider) => _ = new SmoothSlider(slider);
