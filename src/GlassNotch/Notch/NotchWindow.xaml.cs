@@ -10,7 +10,10 @@ namespace GlassNotch.Notch;
 
 public partial class NotchWindow : Window
 {
-    public const double CollapsedWidth = 200, CollapsedHeight = 26;
+    public const double CollapsedWidth = 200, IdleHeight = 13, PlayingHeight = 26;
+
+    /// <summary>Collapsed height: a thin strip when idle, taller while media plays (room for cover + wave).</summary>
+    private double CollapsedHeight => ViewModel.IsPlaying ? PlayingHeight : IdleHeight;
     public const double ExpandedWidth = 560, ExpandedHeight = 264;
     private static readonly TimeSpan OpenDelay = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan CloseDelay = TimeSpan.FromMilliseconds(400);
@@ -142,7 +145,16 @@ public partial class NotchWindow : Window
             else scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
             i++;
         }
+
+        if (!ViewModel.IsExpanded)
+        {
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, AnimDuration) { EasingFunction = ease });
+            SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
+        }
     }
+
+    private void SetCornerRadius(double r) => Pill.CornerRadius = new CornerRadius(0, 0, r, r);
 
     private bool CursorInsidePill()
     {
@@ -172,7 +184,7 @@ public partial class NotchWindow : Window
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         Pill.BeginAnimation(WidthProperty, new DoubleAnimation(expanded ? ExpandedWidth : CollapsedWidth, AnimDuration) { EasingFunction = ease });
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(expanded ? ExpandedHeight : CollapsedHeight, AnimDuration) { EasingFunction = ease });
-        Pill.CornerRadius = new CornerRadius(0, 0, expanded ? 26 : 13, expanded ? 26 : 13);
+        SetCornerRadius(expanded ? 26 : Math.Ceiling(CollapsedHeight / 2));
         Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(expanded ? 0 : 1, AnimDuration));
 
         if (expanded)

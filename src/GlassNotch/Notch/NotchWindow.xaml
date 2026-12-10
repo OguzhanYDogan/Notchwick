@@ -5,11 +5,11 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource TextBrush}">
-    <Border x:Name="Pill" Width="200" Height="26" VerticalAlignment="Top" HorizontalAlignment="Center"
-            Background="{StaticResource BgBrush}" CornerRadius="0,0,13,13" ClipToBounds="True">
+    <Border x:Name="Pill" Width="200" Height="13" VerticalAlignment="Top" HorizontalAlignment="Center"
+            Background="{StaticResource BgBrush}" CornerRadius="0,0,7,7" ClipToBounds="True">
         <Grid>
             <!-- Collapsed indicators -->
-            <Grid x:Name="Mini" Margin="12,0" VerticalAlignment="Center" Height="26">
+            <Grid x:Name="Mini" Margin="12,0">
                 <Border x:Name="MiniCover" Width="16" Height="16" CornerRadius="4" HorizontalAlignment="Left"
                         VerticalAlignment="Center" Background="{StaticResource TileBrush}" Visibility="Collapsed">
                     <Border CornerRadius="4">
