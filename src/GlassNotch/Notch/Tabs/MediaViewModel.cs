@@ -10,7 +10,9 @@ namespace GlassNotch.Notch.Tabs;
 public partial class MediaViewModel : ObservableObject
 {
     private readonly MediaService _media;
+    private readonly AppVolumeService _appVolumeSvc;
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
+    private bool _active, _readingVolume;
 
     [ObservableProperty] private bool _hasSession;
     [ObservableProperty] private string _title = "";
@@ -21,17 +23,24 @@ public partial class MediaViewModel : ObservableObject
     [ObservableProperty] private string _durationText = "0:00";
     [ObservableProperty] private bool _isPlaying;
 
-    public MediaViewModel(MediaService media)
+    /// <summary>Volume (0–100) of the app that is playing, as in the Windows volume mixer.</summary>
+    [ObservableProperty] private double _appVolume;
+    /// <summary>False when the playing app has no audio session we can match (volume row hidden).</summary>
+    [ObservableProperty] private bool _hasAppVolume;
+
+    public MediaViewModel(MediaService media, AppVolumeService appVolume)
     {
         _media = media;
-        _media.Changed += (state, cover) => { Cover = cover; Apply(state); };
+        _appVolumeSvc = appVolume;
+        _media.Changed += (state, cover) => { Cover = cover; Apply(state); if (_active) ReadAppVolume(); };
         _tick.Tick += (_, _) => Apply(_media.Current);
     }
 
-    /// <summary>Only tick the position while the notch is open.</summary>
+    /// <summary>Only tick the position (and read the app volume) while the notch is open.</summary>
     public void SetActive(bool active)
     {
-        if (active) { Apply(_media.Current); _tick.Start(); }
+        _active = active;
+        if (active) { Apply(_media.Current); ReadAppVolume(); _tick.Start(); }
         else _tick.Stop();
     }
 
@@ -44,6 +53,25 @@ public partial class MediaViewModel : ObservableObject
         Progress = MediaProgress.Fraction(s);
         PositionText = MediaProgress.Format(s.Position);
         DurationText = MediaProgress.Format(s.Duration);
+    }
+
+    private void ReadAppVolume()
+    {
+        var v = _media.Current.HasSession ? _appVolumeSvc.Get(_media.SourceAppId) : null;
+        HasAppVolume = v != null;
+        if (v == null) return;
+        _readingVolume = true;
+        AppVolume = Math.Round(v.Value * 100);
+        _readingVolume = false;
+    }
+
+    /// <summary>Speaker icon with one, two or three waves depending on the level.</summary>
+    public string AppVolumeGlyph => VolumeGlyph.For(AppVolume);
+
+    partial void OnAppVolumeChanged(double value)
+    {
+        OnPropertyChanged(nameof(AppVolumeGlyph));
+        if (!_readingVolume) _appVolumeSvc.Set(_media.SourceAppId, (float)(value / 100));
     }
 
     [RelayCommand] private Task PlayPause() => _media.PlayPauseAsync();

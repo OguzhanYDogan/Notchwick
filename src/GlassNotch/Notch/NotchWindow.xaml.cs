@@ -10,7 +10,10 @@ namespace GlassNotch.Notch;
 
 public partial class NotchWindow : Window
 {
-    public const double CollapsedWidth = 200, CollapsedHeight = 26;
+    public const double CollapsedWidth = 200, IdleHeight = 13, PlayingHeight = 26;
+
+    /// <summary>Collapsed height: a thin strip when idle, taller while media plays (room for cover + wave).</summary>
+    private double CollapsedHeight => ViewModel.IsPlaying ? PlayingHeight : IdleHeight;
     public const double ExpandedWidth = 560, ExpandedHeight = 264;
     private static readonly TimeSpan OpenDelay = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan CloseDelay = TimeSpan.FromMilliseconds(400);
@@ -30,6 +33,14 @@ public partial class NotchWindow : Window
     private readonly Dictionary<NotchTab, FrameworkElement> _tabViews = new();
     private readonly Func<NotchTab, FrameworkElement>? _tabFactory;
     private DateTime? _insideSince, _outsideSince;
+
+    // Notification banner
+    public const double NotifyWidth = 400, NotifyHeight = 86;
+    private static readonly TimeSpan NotifyDuration = TimeSpan.FromSeconds(5);
+    private const int MaxQueuedNotifications = 3;
+    private readonly Queue<GlassNotch.Services.NotificationInfo> _notifyQueue = new();
+    private readonly DispatcherTimer _notifyTimer = new() { Interval = NotifyDuration };
+    private bool _notifying;
     private nint _hwnd;
 
     public NotchViewModel ViewModel { get; }
@@ -59,6 +70,7 @@ public partial class NotchWindow : Window
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Reposition);
         _hoverTimer.Tick += (_, _) => OnHoverTick();
         _hoverTimer.Start();
+        _notifyTimer.Tick += (_, _) => NextNotification();
         ShowTab(vm.SelectedTab);
     }
 
@@ -142,6 +154,68 @@ public partial class NotchWindow : Window
             else scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
             i++;
         }
+
+        if (!ViewModel.IsExpanded && !_notifying)
+        {
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, AnimDuration) { EasingFunction = ease });
+            SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
+        }
+    }
+
+    private void SetCornerRadius(double r) => Pill.CornerRadius = new CornerRadius(0, 0, r, r);
+
+    /// <summary>Widens the collapsed pill to show a toast for a few seconds; queued if one is showing.</summary>
+    public void ShowNotification(GlassNotch.Services.NotificationInfo info)
+    {
+        if (ViewModel.IsExpanded) return; // the user is already looking at the notch
+        if (_notifyQueue.Count >= MaxQueuedNotifications) _notifyQueue.Dequeue();
+        _notifyQueue.Enqueue(info);
+        if (!_notifying) NextNotification();
+    }
+
+    private void NextNotification()
+    {
+        if (_notifyQueue.Count == 0 || ViewModel.IsExpanded) { StopNotifications(animateBack: true); return; }
+        var n = _notifyQueue.Dequeue();
+        NotifyIcon.ImageSource = n.Icon;
+        NotifyApp.Text = n.App;
+        NotifyTitle.Text = n.Title;
+        NotifyBody.Text = n.Body;
+        NotifyBody.Visibility = n.Body.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!_notifying)
+        {
+            _notifying = true;
+            Topmost = false; Topmost = true;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            Pill.BeginAnimation(WidthProperty, new DoubleAnimation(NotifyWidth, AnimDuration) { EasingFunction = ease });
+            Pill.BeginAnimation(HeightProperty, new DoubleAnimation(NotifyHeight, AnimDuration) { EasingFunction = ease });
+            SetCornerRadius(22);
+            Mini.Visibility = Visibility.Collapsed;
+            Notify.Visibility = Visibility.Visible;
+        }
+        Notify.Opacity = 0;
+        Notify.BeginAnimation(OpacityProperty, new DoubleAnimation(1, AnimDuration) { BeginTime = TimeSpan.FromMilliseconds(80) });
+        _notifyTimer.Stop();
+        _notifyTimer.Start();
+    }
+
+    private void StopNotifications(bool animateBack)
+    {
+        _notifyTimer.Stop();
+        _notifyQueue.Clear();
+        if (!_notifying) return;
+        _notifying = false;
+        Notify.BeginAnimation(OpacityProperty, null);
+        Notify.Opacity = 0;
+        Notify.Visibility = Visibility.Collapsed;
+        if (!animateBack) return;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        Pill.BeginAnimation(WidthProperty, new DoubleAnimation(CollapsedWidth, AnimDuration) { EasingFunction = ease });
+        Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, AnimDuration) { EasingFunction = ease });
+        SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
+        Mini.Visibility = Visibility.Visible;
     }
 
     private bool CursorInsidePill()
@@ -172,8 +246,10 @@ public partial class NotchWindow : Window
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         Pill.BeginAnimation(WidthProperty, new DoubleAnimation(expanded ? ExpandedWidth : CollapsedWidth, AnimDuration) { EasingFunction = ease });
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(expanded ? ExpandedHeight : CollapsedHeight, AnimDuration) { EasingFunction = ease });
-        Pill.CornerRadius = new CornerRadius(0, 0, expanded ? 26 : 13, expanded ? 26 : 13);
+        SetCornerRadius(expanded ? 26 : Math.Ceiling(CollapsedHeight / 2));
         Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(expanded ? 0 : 1, AnimDuration));
+
+        if (_notifying) StopNotifications(animateBack: false);
 
         if (expanded)
         {

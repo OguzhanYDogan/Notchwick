@@ -5,11 +5,11 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource TextBrush}">
-    <Border x:Name="Pill" Width="200" Height="26" VerticalAlignment="Top" HorizontalAlignment="Center"
-            Background="{StaticResource BgBrush}" CornerRadius="0,0,13,13" ClipToBounds="True">
+    <Border x:Name="Pill" Width="200" Height="13" VerticalAlignment="Top" HorizontalAlignment="Center"
+            Background="{StaticResource BgBrush}" CornerRadius="0,0,7,7" ClipToBounds="True">
         <Grid>
             <!-- Collapsed indicators -->
-            <Grid x:Name="Mini" Margin="12,0" VerticalAlignment="Center" Height="26">
+            <Grid x:Name="Mini" Margin="12,0">
                 <Border x:Name="MiniCover" Width="16" Height="16" CornerRadius="4" HorizontalAlignment="Left"
                         VerticalAlignment="Center" Background="{StaticResource TileBrush}" Visibility="Collapsed">
                     <Border CornerRadius="4">
@@ -30,6 +30,31 @@
                     </StackPanel>
                     <Ellipse x:Name="MiniMic" Width="7" Height="7" Fill="{StaticResource DangerBrush}"
                              VerticalAlignment="Center" Visibility="Collapsed" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Notification banner: the collapsed pill widens to show an incoming toast -->
+            <Grid x:Name="Notify" Opacity="0" Visibility="Collapsed" Margin="14,8,16,10" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="36" Height="36" CornerRadius="9" Background="{StaticResource TileBrush}" VerticalAlignment="Center">
+                    <Grid>
+                        <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                   Foreground="{StaticResource SubTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border CornerRadius="9">
+                            <Border.Background>
+                                <ImageBrush x:Name="NotifyIcon" Stretch="Uniform" />
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="NotifyApp" FontSize="11" Foreground="{StaticResource SubTextBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="NotifyTitle" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                    <TextBlock x:Name="NotifyBody" FontSize="12" Foreground="{StaticResource SubTextBrush}"
+                               TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                 </StackPanel>
             </Grid>
 

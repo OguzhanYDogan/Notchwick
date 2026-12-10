@@ -36,17 +36,17 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Display}" TextWrapping="Wrap" MaxHeight="36" FontSize="13"
+                                    <TextBlock x:Name="DisplayText" Text="{Binding Display}" TextWrapping="Wrap" MaxHeight="36" FontSize="13"
                                                TextTrimming="CharacterEllipsis" />
                                     <Image Source="{Binding Thumbnail}" Height="64" HorizontalAlignment="Left"
                                            Visibility="{Binding IsImage, Converter={StaticResource BoolToVis}}" />
-                                    <TextBlock Text="{Binding When}" FontSize="11" Foreground="{StaticResource SubTextBrush}" Margin="0,3,0,0" />
+                                    <TextBlock x:Name="WhenText" Text="{Binding When}" FontSize="11" Foreground="{StaticResource SubTextBrush}" Margin="0,3,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
-                                    <Button Style="{StaticResource IconButton}" Content="{Binding PinGlyph}" Padding="6" ToolTip="Sabitle"
+                                    <Button x:Name="PinButton" Style="{StaticResource IconButton}" Content="{Binding PinGlyph}" Padding="6" ToolTip="Sabitle"
                                             Command="{Binding DataContext.TogglePinCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" />
-                                    <Button Style="{StaticResource IconButton}" Content="&#xE74D;" Padding="6" ToolTip="Sil"
+                                    <Button x:Name="RemoveButton" Style="{StaticResource IconButton}" Content="&#xE74D;" Padding="6" ToolTip="Sil"
                                             Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" />
                                 </StackPanel>
@@ -56,6 +56,21 @@
                             <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Row" Property="Background" Value="{StaticResource TileHoverBrush}" />
                             </Trigger>
+                            <!-- Pinned rows: white card with dark content so they stand apart -->
+                            <DataTrigger Binding="{Binding IsPinned}" Value="{StaticResource True}">
+                                <Setter TargetName="Row" Property="Background" Value="#FFF2F2F2" />
+                                <Setter TargetName="DisplayText" Property="Foreground" Value="#FF141414" />
+                                <Setter TargetName="WhenText" Property="Foreground" Value="#99141414" />
+                                <Setter TargetName="PinButton" Property="Foreground" Value="#FF141414" />
+                                <Setter TargetName="RemoveButton" Property="Foreground" Value="#FF141414" />
+                            </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsPinned}" Value="{StaticResource True}" />
+                                    <Condition Binding="{Binding IsMouseOver, ElementName=Row}" Value="{StaticResource True}" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="Row" Property="Background" Value="#FFFFFFFF" />
+                            </MultiDataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

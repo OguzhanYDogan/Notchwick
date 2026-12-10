@@ -48,6 +48,12 @@
                                         <SolidColorBrush Color="#FFF2F2F2" />
                                     </TextBlock.Foreground>
                                 </TextBlock>
+                                <!-- Dark copy of the label, clipped (in code) to the part the light fill covers -->
+                                <TextBlock x:Name="ValueTextDark" Text="{Binding Text, ElementName=ValueText}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0"
+                                           FontSize="13" FontWeight="SemiBold" IsHitTestVisible="False"
+                                           Foreground="#FF141414" />
+
                                 <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="18"
                                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
                                            Foreground="#FF1A1A1A" IsHitTestVisible="False" />

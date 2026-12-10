@@ -39,7 +39,7 @@ public partial class App : Application
         var vm = new NotchViewModel();
 
         Media = new MediaService();
-        _mediaVm = new MediaViewModel(Media);
+        _mediaVm = new MediaViewModel(Media, new AppVolumeService());
         Media.Changed += (state, cover) => { vm.IsPlaying = state.IsPlaying; vm.MiniCover = cover; };
         vm.PropertyChanged += (_, args) =>
         {
@@ -69,6 +69,10 @@ public partial class App : Application
 
         Notch = new NotchWindow(vm, CreateTab);
         Notch.Show();
+
+        Notifications = new NotificationService();
+        Notifications.Arrived += n => Notch?.ShowNotification(n);
+        Notifications.Start();
         CreateTray();
     }
 
@@ -80,6 +84,31 @@ public partial class App : Application
         Diagnostics.Register("audio.inputs", () => string.Join(" | ", audio.Devices.Inputs.Select(d => (d.IsDefault ? "*" : "") + d.Name)));
         Diagnostics.Register("audio.output", () => $"vol={audio.OutputVolume:0.00} muted={audio.OutputMuted}");
         Diagnostics.Register("audio.input", () => $"vol={audio.InputVolume:0.00} muted={audio.MicMuted}");
+        var appVolume = new AppVolumeService();
+        foreach (var id in new[] { "Spotify.exe", "chrome", "MSEdge", "308046B0AF4A39CB" })
+            Diagnostics.Register($"appvolume[{id}]", () => appVolume.Get(id)?.ToString("0.00") ?? "no session");
+        // Read-only: GetAccessStatus never prompts (RequestAccessAsync would).
+        Diagnostics.Register("notifications.access", () =>
+            global::Windows.UI.Notifications.Management.UserNotificationListener.Current.GetAccessStatus().ToString());
+        Diagnostics.Register("notifications.current", () =>
+        {
+            var list = Task.Run(async () => await global::Windows.UI.Notifications.Management.UserNotificationListener.Current
+                .GetNotificationsAsync(global::Windows.UI.Notifications.NotificationKinds.Toast)).GetAwaiter().GetResult();
+            // App names only — never the content.
+            return $"{list.Count}: " + string.Join(", ", list.Select(n => n.AppInfo?.DisplayInfo?.DisplayName ?? "?").Distinct());
+        });
+        Diagnostics.Register("notifications.event", () =>
+        {
+            try
+            {
+                var l = global::Windows.UI.Notifications.Management.UserNotificationListener.Current;
+                void H(object s, object e) { }
+                l.NotificationChanged += H;
+                l.NotificationChanged -= H;
+                return "subscribable";
+            }
+            catch (Exception e) { return $"not available: 0x{e.HResult:X8} {e.Message.Trim()}"; }
+        });
         Diagnostics.Register("stats", () =>
         {
             var s = new SystemStatsService().SampleNow();
@@ -103,6 +132,7 @@ public partial class App : Application
     private ControlsViewModel? _controlsVm;
     public static SystemStatsService? Stats { get; private set; }
     public static MediaService? Media { get; private set; }
+    public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
 

@@ -10,6 +10,8 @@ public partial class MediaTab : UserControl
         InitializeComponent();
         DataContext = vm;
         UpdatePlayGlyph(vm);
+        // Same press-and-drag + eased movement + wheel as the control panel sliders; no rounded clip.
+        GlassNotch.Controls.SmoothSlider.Attach(AppVolumeSlider, cornerRadius: 0);
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MediaViewModel.IsPlaying)) UpdatePlayGlyph(vm);

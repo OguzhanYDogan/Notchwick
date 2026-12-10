@@ -29,12 +29,12 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="10" />
+            <ColumnDefinition Width="24" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Output -->
-        <Border Background="{StaticResource TileBrush}" CornerRadius="{StaticResource TileRadius}" Padding="12,10">
+        <Border Padding="4,0">
             <DockPanel>
                 <Grid DockPanel.Dock="Top">
                     <TextBlock Text="Çıkış" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -50,7 +50,7 @@
         </Border>
 
         <!-- Input -->
-        <Border Grid.Column="2" Background="{StaticResource TileBrush}" CornerRadius="{StaticResource TileRadius}" Padding="12,10">
+        <Border Grid.Column="2" Padding="4,0">
             <DockPanel>
                 <Grid DockPanel.Dock="Top">
                     <TextBlock Text="Giriş" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
