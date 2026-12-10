@@ -51,6 +51,7 @@ public partial class App : Application
 
         Clipboard = new ClipboardService(new ClipboardStore(Log.Folder), Settings.ClipboardLimit);
         _clipboardVm = new ClipboardViewModel(Clipboard);
+        _settingsVm = new SettingsViewModel(Settings, SettingsStore, new StartupService(), Clipboard);
 
         try
         {
@@ -130,6 +131,7 @@ public partial class App : Application
     private AudioViewModel? _audioVm;
     private SystemViewModel? _systemVm;
     private ControlsViewModel? _controlsVm;
+    private SettingsViewModel? _settingsVm;
     public static SystemStatsService? Stats { get; private set; }
     public static MediaService? Media { get; private set; }
     public static NotificationService? Notifications { get; private set; }
@@ -163,6 +165,7 @@ public partial class App : Application
         NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
         NotchTab.System => new SystemTab(_systemVm!),
         NotchTab.Controls => new ControlsTab(_controlsVm!),
+        NotchTab.Settings => new SettingsTab(_settingsVm!),
         _ => null,
     };
 

@@ -8,7 +8,21 @@ public class ClipboardHistory(int limit)
     private static readonly CompareInfo Turkish = CultureInfo.GetCultureInfo("tr-TR").CompareInfo;
     private readonly List<ClipItem> _items = []; // newest first, regardless of pin
 
-    public int Limit { get; set; } = limit;
+    private int _limit = limit;
+
+    /// <summary>Most unpinned entries kept; lowering it drops the oldest at once.</summary>
+    public int Limit
+    {
+        get => _limit;
+        set
+        {
+            if (value == _limit) return;
+            _limit = value;
+            var before = _items.Count;
+            Trim();
+            if (_items.Count != before) Changed?.Invoke();
+        }
+    }
 
     /// <summary>Raised with the file name when an image entry leaves the history.</summary>
     public event Action<string>? ImageEvicted;
