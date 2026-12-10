@@ -36,8 +36,8 @@ public partial class NotchWindow : Window
     // Notification banner
     public const double NotifyWidth = 400, NotifyHeight = 86;
     private static readonly TimeSpan NotifyDuration = TimeSpan.FromSeconds(5);
-    private const int MaxQueuedNotifications = 3;
-    private readonly Queue<GlassNotch.Services.NotificationInfo> _notifyQueue = new();
+    private const int MaxQueuedNotifications = 10;
+    private readonly GlassNotch.Core.Notifications.BoundedQueue<GlassNotch.Services.NotificationInfo> _notifyQueue = new(MaxQueuedNotifications);
     private readonly DispatcherTimer _notifyTimer = new() { Interval = NotifyDuration };
     private bool _notifying;
     private nint _hwnd;
@@ -174,16 +174,15 @@ public partial class NotchWindow : Window
     public void ShowNotification(GlassNotch.Services.NotificationInfo info)
     {
         if (_suppressed) return; // a full-screen app is in front: no banner over it
-        if (ViewModel.IsExpanded) return; // the user is already looking at the notch
-        if (_notifyQueue.Count >= MaxQueuedNotifications) _notifyQueue.Dequeue();
         _notifyQueue.Enqueue(info);
-        if (!_notifying) NextNotification();
+        // While the notch is open it waits in the queue and is shown once the notch closes.
+        if (!_notifying && !ViewModel.IsExpanded) NextNotification();
     }
 
     private void NextNotification()
     {
-        if (_notifyQueue.Count == 0 || ViewModel.IsExpanded) { StopNotifications(animateBack: true); return; }
-        var n = _notifyQueue.Dequeue();
+        if (ViewModel.IsExpanded) { StopNotifications(animateBack: false, clearQueue: false); return; }
+        if (!_notifyQueue.TryDequeue(out var n)) { StopNotifications(animateBack: true); return; }
         NotifyIcon.ImageSource = n.Icon;
         NotifyApp.Text = n.App;
         NotifyTitle.Text = n.Title;
@@ -207,10 +206,10 @@ public partial class NotchWindow : Window
         _notifyTimer.Start();
     }
 
-    private void StopNotifications(bool animateBack)
+    private void StopNotifications(bool animateBack, bool clearQueue = true)
     {
         _notifyTimer.Stop();
-        _notifyQueue.Clear();
+        if (clearQueue) _notifyQueue.Clear();
         if (!_notifying) return;
         _notifying = false;
         Notify.BeginAnimation(OpacityProperty, null);
@@ -252,6 +251,7 @@ public partial class NotchWindow : Window
         {
             SetExpanded(false);
             if (_notifying) StopNotifications(animateBack: false);
+            _notifyQueue.Clear(); // full screen: Windows keeps them in the Action Center silently, so do we
             Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
             Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
 
@@ -323,7 +323,7 @@ public partial class NotchWindow : Window
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(expanded ? ExpandedHeight : CollapsedHeight, AnimDuration) { EasingFunction = ease });
         SetCornerRadius(expanded ? 26 : Math.Ceiling(CollapsedHeight / 2));
 
-        if (_notifying) StopNotifications(animateBack: false);
+        if (_notifying) StopNotifications(animateBack: false, clearQueue: false); // the rest is shown after the notch closes
 
         if (expanded)
         {
@@ -342,6 +342,7 @@ public partial class NotchWindow : Window
                 if (ViewModel.IsExpanded) return;
                 Expanded.Visibility = Visibility.Collapsed;
                 Mini.Visibility = Visibility.Visible;
+                if (_notifyQueue.Count > 0 && !_suppressed) NextNotification(); // what arrived while it was open
             };
             Expanded.BeginAnimation(OpacityProperty, fade);
         }
