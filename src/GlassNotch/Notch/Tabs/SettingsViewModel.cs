@@ -23,12 +23,20 @@ public partial class SettingsViewModel : ObservableObject
     public int ClipboardLimitMax => SettingsRules.ClipboardLimitMax;
     public int ClipboardLimitStep => SettingsRules.ClipboardLimitStep;
 
-    public SettingsViewModel(AppSettings settings, SettingsStore store, StartupService startup, ClipboardService clipboard)
+    /// <summary>One shortcut row: what it does, its keys, and whether another app already owns it.</summary>
+    public sealed record HotkeyRow(string Name, string Keys, bool Available);
+
+    public IReadOnlyList<HotkeyRow> HotkeyRows { get; }
+
+    public SettingsViewModel(AppSettings settings, SettingsStore store, StartupService startup, ClipboardService clipboard,
+        HotkeyService? hotkeys)
     {
         _settings = settings;
         _store = store;
         _startup = startup;
         _clipboard = clipboard;
+        HotkeyRows = GlassNotch.Core.Settings.Hotkeys.Defaults
+            .Select(h => new HotkeyRow(NameOf(h.Action), h.Display, hotkeys?.IsAvailable(h) == true)).ToList();
         _disarm.Tick += (_, _) => { _disarm.Stop(); ClearArmed = false; };
         _clipboard.History.Changed += () => ClipboardCount = _clipboard.History.Items.Count(i => !i.Pinned);
         Refresh();
@@ -81,6 +89,13 @@ public partial class SettingsViewModel : ObservableObject
         ClearArmed = false;
         _clipboard.History.ClearUnpinned();
     }
+
+    private static string NameOf(HotkeyAction action) => action switch
+    {
+        HotkeyAction.ToggleNotch => "Notch'u aç/kapat",
+        HotkeyAction.ToggleMic => "Mikrofonu sustur/aç",
+        _ => action.ToString(),
+    };
 
     private void Save()
     {

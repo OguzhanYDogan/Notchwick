@@ -16,7 +16,6 @@ public partial class NotchWindow : Window
     private double CollapsedHeight => ViewModel.IsPlaying ? PlayingHeight : IdleHeight;
     public const double ExpandedWidth = 560, ExpandedHeight = 264;
     private static readonly TimeSpan OpenDelay = TimeSpan.FromMilliseconds(150);
-    private static readonly TimeSpan CloseDelay = TimeSpan.FromMilliseconds(400);
     private static readonly Duration AnimDuration = new(TimeSpan.FromMilliseconds(250));
 
     private static readonly (NotchTab Tab, string Glyph, string Tip)[] Tabs =
@@ -47,6 +46,9 @@ public partial class NotchWindow : Window
 
     /// <summary>When true the notch stays open regardless of the cursor (e.g. while a text box has focus).</summary>
     public bool Pinned { get; set; }
+
+    /// <summary>Opened by hotkey or tray menu: kept open until the cursor has been over it once.</summary>
+    private bool _awaitingVisit;
 
     public NotchWindow(NotchViewModel vm, Func<NotchTab, FrameworkElement>? tabFactory = null)
     {
@@ -87,13 +89,14 @@ public partial class NotchWindow : Window
     public void Open(NotchTab tab)
     {
         ViewModel.SelectedTab = tab;
+        if (!ViewModel.IsExpanded) _awaitingVisit = true;
         SetExpanded(true);
     }
 
     public void Toggle()
     {
         if (ViewModel.IsExpanded) { Pinned = false; SetExpanded(false); }
-        else SetExpanded(true);
+        else { _awaitingVisit = true; SetExpanded(true); }
     }
 
     /// <summary>Lets the window take keyboard focus (for text input); undone on collapse.</summary>
@@ -231,11 +234,12 @@ public partial class NotchWindow : Window
     {
         var inside = CursorInsidePill();
         var now = DateTime.UtcNow;
-        if (inside) { _outsideSince = null; _insideSince ??= now; }
+        if (inside) { _outsideSince = null; _insideSince ??= now; _awaitingVisit = false; }
         else { _insideSince = null; _outsideSince ??= now; }
 
         if (!ViewModel.IsExpanded && inside && now - _insideSince >= OpenDelay) SetExpanded(true);
-        else if (ViewModel.IsExpanded && !inside && !Pinned && now - _outsideSince >= CloseDelay) SetExpanded(false);
+        else if (ViewModel.IsExpanded && NotchHover.ShouldClose(inside, Pinned, _awaitingVisit, now - (_outsideSince ?? now)))
+            SetExpanded(false);
     }
 
     private void SetExpanded(bool expanded)
@@ -260,6 +264,7 @@ public partial class NotchWindow : Window
         else
         {
             Pinned = false;
+            _awaitingVisit = false;
             if (_hwnd != 0) NativeMethods.AddExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
             var fade = new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(120)));
             fade.Completed += (_, _) =>

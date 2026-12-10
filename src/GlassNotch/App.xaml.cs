@@ -51,7 +51,9 @@ public partial class App : Application
 
         Clipboard = new ClipboardService(new ClipboardStore(Log.Folder), Settings.ClipboardLimit);
         _clipboardVm = new ClipboardViewModel(Clipboard);
-        _settingsVm = new SettingsViewModel(Settings, SettingsStore, new StartupService(), Clipboard);
+        try { Hotkeys = new HotkeyService(GlassNotch.Core.Settings.Hotkeys.Defaults); }
+        catch (Exception ex) { Log.Error("hotkeys.init", ex); }
+        _settingsVm = new SettingsViewModel(Settings, SettingsStore, new StartupService(), Clipboard, Hotkeys);
 
         try
         {
@@ -70,6 +72,8 @@ public partial class App : Application
 
         Notch = new NotchWindow(vm, CreateTab);
         Notch.Show();
+        Hotkeys?.On(GlassNotch.Core.Settings.HotkeyAction.ToggleNotch, () => Notch?.Toggle());
+        Hotkeys?.On(GlassNotch.Core.Settings.HotkeyAction.ToggleMic, () => Audio?.ToggleMic());
 
         Notifications = new NotificationService();
         Notifications.Arrived += n => Notch?.ShowNotification(n);
@@ -137,6 +141,7 @@ public partial class App : Application
     public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
+    public static HotkeyService? Hotkeys { get; private set; }
 
     /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
     private void OnExpandedChanged(bool expanded)
@@ -209,6 +214,7 @@ public partial class App : Application
     {
         Clipboard?.Dispose();
         Audio?.Dispose();
+        Hotkeys?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _singleInstance?.Dispose();
         base.OnExit(e);
