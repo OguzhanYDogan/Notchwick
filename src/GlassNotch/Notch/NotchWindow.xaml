@@ -68,7 +68,7 @@
                 <ContentControl x:Name="TabHost" Grid.Row="1" Margin="0,8,0,0" Focusable="False" />
             </Grid>
 
-            <!-- Glass rim: thin light edge so the collapsed pill stands out on dark screens -->
+            <!-- Glass rim: thin light edge around the pill in every state (collapsed, open, notification, drop) -->
             <Border x:Name="Glow" IsHitTestVisible="False" BorderThickness="1,0,1,1"
                     CornerRadius="{Binding CornerRadius, ElementName=Pill}">
                 <Border.BorderBrush>

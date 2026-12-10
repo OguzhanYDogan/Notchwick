@@ -253,7 +253,6 @@ public partial class NotchWindow : Window
             SetExpanded(false);
             if (_notifying) StopNotifications(animateBack: false);
             Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
-            Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
             Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
 
             // 1) draw in: narrow to a round drop, slightly deeper than the pill
@@ -296,7 +295,6 @@ public partial class NotchWindow : Window
                 Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, d) { EasingFunction = spread });
                 SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
                 Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d) { BeginTime = TimeSpan.FromMilliseconds(160) });
-                Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d) { BeginTime = TimeSpan.FromMilliseconds(160) });
             };
             Pill.BeginAnimation(HeightProperty, fall);
         }
@@ -324,7 +322,6 @@ public partial class NotchWindow : Window
         Pill.BeginAnimation(WidthProperty, new DoubleAnimation(expanded ? ExpandedWidth : CollapsedWidth, AnimDuration) { EasingFunction = ease });
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(expanded ? ExpandedHeight : CollapsedHeight, AnimDuration) { EasingFunction = ease });
         SetCornerRadius(expanded ? 26 : Math.Ceiling(CollapsedHeight / 2));
-        Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(expanded ? 0 : 1, AnimDuration));
 
         if (_notifying) StopNotifications(animateBack: false);
 
