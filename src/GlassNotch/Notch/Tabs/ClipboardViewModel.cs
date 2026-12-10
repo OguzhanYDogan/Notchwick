@@ -15,6 +15,7 @@ public class ClipRow(ClipItem item, ImageSource? thumb)
     public string Display => Item.Text?.Trim() ?? "";
     public ImageSource? Thumbnail { get; } = thumb;
     public string When => Item.CopiedAt.Date == DateTime.Today ? Item.CopiedAt.ToString("HH:mm") : Item.CopiedAt.ToString("d MMM HH:mm");
+    public bool IsPinned => Item.Pinned;
     public string PinGlyph => Item.Pinned ? "" : ""; // Unpin / Pin
 }
 
