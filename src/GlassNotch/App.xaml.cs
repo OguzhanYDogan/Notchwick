@@ -39,7 +39,7 @@ public partial class App : Application
         var vm = new NotchViewModel();
 
         Media = new MediaService();
-        _mediaVm = new MediaViewModel(Media);
+        _mediaVm = new MediaViewModel(Media, new AppVolumeService());
         Media.Changed += (state, cover) => { vm.IsPlaying = state.IsPlaying; vm.MiniCover = cover; };
         vm.PropertyChanged += (_, args) =>
         {
@@ -80,6 +80,9 @@ public partial class App : Application
         Diagnostics.Register("audio.inputs", () => string.Join(" | ", audio.Devices.Inputs.Select(d => (d.IsDefault ? "*" : "") + d.Name)));
         Diagnostics.Register("audio.output", () => $"vol={audio.OutputVolume:0.00} muted={audio.OutputMuted}");
         Diagnostics.Register("audio.input", () => $"vol={audio.InputVolume:0.00} muted={audio.MicMuted}");
+        var appVolume = new AppVolumeService();
+        foreach (var id in new[] { "Spotify.exe", "chrome", "MSEdge", "308046B0AF4A39CB" })
+            Diagnostics.Register($"appvolume[{id}]", () => appVolume.Get(id)?.ToString("0.00") ?? "no session");
         Diagnostics.Register("stats", () =>
         {
             var s = new SystemStatsService().SampleNow();

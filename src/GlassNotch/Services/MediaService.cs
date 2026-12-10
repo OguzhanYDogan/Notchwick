@@ -18,6 +18,9 @@ public sealed class MediaService
     private DateTimeOffset _positionStamp;
     private bool _playing;
 
+    /// <summary>App id of the current session (e.g. "Spotify.exe"); used to find its volume mixer entry.</summary>
+    public string? SourceAppId { get; private set; }
+
     /// <summary>Raised on the UI thread whenever the state or cover changes.</summary>
     public event Action<MediaState, BitmapImage?>? Changed;
 
@@ -72,6 +75,7 @@ public sealed class MediaService
                     _session.TimelinePropertiesChanged -= OnTimeline;
                 }
                 _session = s;
+                SourceAppId = SafeAppId(s);
                 if (s != null)
                 {
                     s.MediaPropertiesChanged += OnMediaProps;
@@ -155,6 +159,11 @@ public sealed class MediaService
         }
         catch (Exception e) { Log.Error("media.props", e); }
         Raise();
+    }
+
+    private static string? SafeAppId(Session? s)
+    {
+        try { return s?.SourceAppUserModelId; } catch { return null; }
     }
 
     private void Raise()

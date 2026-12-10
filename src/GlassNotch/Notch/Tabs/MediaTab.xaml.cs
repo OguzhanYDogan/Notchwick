@@ -10,6 +10,11 @@ public partial class MediaTab : UserControl
         InitializeComponent();
         DataContext = vm;
         UpdatePlayGlyph(vm);
+        AppVolumeSlider.PreviewMouseWheel += (_, e) =>
+        {
+            vm.AppVolume = Math.Clamp(Math.Round(vm.AppVolume) + Math.Sign(e.Delta) * 5, 0, 100);
+            e.Handled = true;
+        };
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MediaViewModel.IsPlaying)) UpdatePlayGlyph(vm);
