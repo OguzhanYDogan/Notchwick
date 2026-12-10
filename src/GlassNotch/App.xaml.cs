@@ -75,6 +75,14 @@ public partial class App : Application
         Hotkeys?.On(GlassNotch.Core.Settings.HotkeyAction.ToggleNotch, () => Notch?.Toggle());
         Hotkeys?.On(GlassNotch.Core.Settings.HotkeyAction.ToggleMic, () => Audio?.ToggleMic());
 
+        try
+        {
+            Fullscreen = new FullscreenService();
+            Fullscreen.Changed += full => Notch?.SetSuppressed(full);
+            Notch.SetSuppressed(Fullscreen.IsFullscreen);
+        }
+        catch (Exception ex) { Log.Error("fullscreen.init", ex); }
+
         Notifications = new NotificationService();
         Notifications.Arrived += n => Notch?.ShowNotification(n);
         Notifications.Start();
@@ -127,6 +135,7 @@ public partial class App : Application
         var radios = new RadioService();
         Diagnostics.Register("wifi", () => Task.Run(() => radios.GetAsync(RadioKind.WiFi)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
         Diagnostics.Register("bluetooth", () => Task.Run(() => radios.GetAsync(RadioKind.Bluetooth)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
+        Diagnostics.Register("fullscreen", () => FullscreenService.Probe().Detail); // read-only
         Diagnostics.Write(file);
     }
 
@@ -142,6 +151,7 @@ public partial class App : Application
     public static ClipboardService? Clipboard { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
     public static HotkeyService? Hotkeys { get; private set; }
+    public static FullscreenService? Fullscreen { get; private set; }
 
     /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
     private void OnExpandedChanged(bool expanded)
@@ -215,6 +225,7 @@ public partial class App : Application
         Clipboard?.Dispose();
         Audio?.Dispose();
         Hotkeys?.Dispose();
+        Fullscreen?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _singleInstance?.Dispose();
         base.OnExit(e);

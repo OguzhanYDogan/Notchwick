@@ -88,6 +88,7 @@ public partial class NotchWindow : Window
     /// <summary>Opens the notch on a given tab (tray menu, hotkey).</summary>
     public void Open(NotchTab tab)
     {
+        SetSuppressed(false); // asked for explicitly: show it even over a full-screen app
         ViewModel.SelectedTab = tab;
         if (!ViewModel.IsExpanded) _awaitingVisit = true;
         SetExpanded(true);
@@ -95,6 +96,7 @@ public partial class NotchWindow : Window
 
     public void Toggle()
     {
+        SetSuppressed(false);
         if (ViewModel.IsExpanded) { Pinned = false; SetExpanded(false); }
         else { _awaitingVisit = true; SetExpanded(true); }
     }
@@ -171,6 +173,7 @@ public partial class NotchWindow : Window
     /// <summary>Widens the collapsed pill to show a toast for a few seconds; queued if one is showing.</summary>
     public void ShowNotification(GlassNotch.Services.NotificationInfo info)
     {
+        if (_suppressed) return; // a full-screen app is in front: no banner over it
         if (ViewModel.IsExpanded) return; // the user is already looking at the notch
         if (_notifyQueue.Count >= MaxQueuedNotifications) _notifyQueue.Dequeue();
         _notifyQueue.Enqueue(info);
@@ -230,8 +233,78 @@ public partial class NotchWindow : Window
         return p.X >= topLeft.X && p.X <= bottomRight.X && p.Y >= topLeft.Y - 1 && p.Y <= bottomRight.Y;
     }
 
+    private bool _suppressed;
+
+    private int _dropGeneration; // a newer hide/show cancels the steps of an older one still running
+    private const double DropSize = 22;
+
+    /// <summary>
+    /// Hides the notch while another app is full screen, like a water drop: the pill draws in to a drop,
+    /// then the drop is pulled up into the top edge. Showing plays it in reverse: the drop falls and spreads.
+    /// </summary>
+    public void SetSuppressed(bool suppressed)
+    {
+        if (_suppressed == suppressed) return;
+        _suppressed = suppressed;
+        var gen = ++_dropGeneration;
+
+        if (suppressed)
+        {
+            SetExpanded(false);
+            if (_notifying) StopNotifications(animateBack: false);
+            Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
+            Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
+            Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
+
+            // 1) draw in: narrow to a round drop, slightly deeper than the pill
+            var inEase = new CubicEase { EasingMode = EasingMode.EaseInOut };
+            var narrow = new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(280)) { EasingFunction = inEase };
+            narrow.Completed += (_, _) =>
+            {
+                if (gen != _dropGeneration) return;
+                // 2) pulled up into the edge, speeding up like surface tension snapping it back
+                var up = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseIn, Amplitude = 0.35 } };
+                up.Completed += (_, _) => { if (gen == _dropGeneration) Hide(); };
+                Pill.BeginAnimation(HeightProperty, up);
+            };
+            Pill.BeginAnimation(WidthProperty, narrow);
+            Pill.BeginAnimation(HeightProperty, new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(280)) { EasingFunction = inEase });
+        }
+        else
+        {
+            // Start as a hidden drop at the edge (also covers a hide that was cut short).
+            Pill.BeginAnimation(WidthProperty, null);
+            Pill.BeginAnimation(HeightProperty, null);
+            Pill.Width = DropSize;
+            Pill.Height = 0;
+            Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
+            Mini.BeginAnimation(OpacityProperty, null);
+            Mini.Opacity = 0;
+            Show(); // ShowActivated is false: never takes focus from the app
+            Topmost = false; Topmost = true;
+
+            // 1) the drop falls out of the edge with a small bounce
+            var fall = new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(220)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.5 } };
+            fall.Completed += (_, _) =>
+            {
+                if (gen != _dropGeneration) return;
+                if (ViewModel.IsExpanded) { Mini.BeginAnimation(OpacityProperty, null); Mini.Opacity = 1; return; } // opened by hotkey meanwhile
+                // 2) and spreads back into the pill
+                var spread = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 };
+                var d = TimeSpan.FromMilliseconds(320);
+                Pill.BeginAnimation(WidthProperty, new DoubleAnimation(CollapsedWidth, d) { EasingFunction = spread });
+                Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, d) { EasingFunction = spread });
+                SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
+                Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d) { BeginTime = TimeSpan.FromMilliseconds(160) });
+                Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d) { BeginTime = TimeSpan.FromMilliseconds(160) });
+            };
+            Pill.BeginAnimation(HeightProperty, fall);
+        }
+    }
+
     private void OnHoverTick()
     {
+        if (_suppressed) return;
         var inside = CursorInsidePill();
         var now = DateTime.UtcNow;
         if (inside) { _outsideSince = null; _insideSince ??= now; _awaitingVisit = false; }
