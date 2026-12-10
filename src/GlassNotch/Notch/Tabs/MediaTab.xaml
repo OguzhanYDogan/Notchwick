@@ -48,10 +48,11 @@
                                     </RepeatButton>
                                 </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
-                                    <Thumb x:Name="Knob" Focusable="False" Opacity="0" IsHitTestVisible="False">
+                                    <Thumb x:Name="Knob" Width="0" Focusable="False" Opacity="0" IsHitTestVisible="False">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Ellipse Width="9" Height="9" Fill="#E6FFFFFF" />
+                                                <!-- Zero-width thumb so the fill reaches the very end at 100; the dot overhangs it -->
+                                                <Ellipse Width="9" Height="9" Fill="#E6FFFFFF" Margin="-5,0" />
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -109,7 +110,7 @@
                   Visibility="{Binding HasAppVolume, Converter={StaticResource BoolToVis}}">
                 <Slider x:Name="AppVolumeSlider" Style="{StaticResource ThinSlider}" Width="220"
                         VerticalAlignment="Center" Value="{Binding AppVolume, Mode=TwoWay}" />
-                <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="11" IsHitTestVisible="False"
+                <TextBlock Text="{Binding AppVolumeGlyph}" FontFamily="{StaticResource IconFont}" FontSize="11" IsHitTestVisible="False"
                            Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" Opacity="0.7"
                            HorizontalAlignment="Left" Margin="-19,0,0,0" />
             </Grid>

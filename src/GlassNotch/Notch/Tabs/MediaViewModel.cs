@@ -65,8 +65,12 @@ public partial class MediaViewModel : ObservableObject
         _readingVolume = false;
     }
 
+    /// <summary>Speaker icon with one, two or three waves depending on the level.</summary>
+    public string AppVolumeGlyph => VolumeGlyph.For(AppVolume);
+
     partial void OnAppVolumeChanged(double value)
     {
+        OnPropertyChanged(nameof(AppVolumeGlyph));
         if (!_readingVolume) _appVolumeSvc.Set(_media.SourceAppId, (float)(value / 100));
     }
 
