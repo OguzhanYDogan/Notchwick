@@ -21,7 +21,6 @@
         <Style x:Key="ThinSlider" TargetType="Slider">
             <Setter Property="Minimum" Value="0" />
             <Setter Property="Maximum" Value="100" />
-            <Setter Property="IsMoveToPointEnabled" Value="True" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -109,7 +108,7 @@
                         Visibility="{Binding HasAppVolume, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="11"
                            Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" Opacity="0.7" />
-                <Slider x:Name="AppVolumeSlider" Style="{StaticResource ThinSlider}" Width="120" Margin="8,0,0,0"
+                <Slider x:Name="AppVolumeSlider" Style="{StaticResource ThinSlider}" Width="220" Margin="8,0,0,0"
                         VerticalAlignment="Center" Value="{Binding AppVolume, Mode=TwoWay}" />
             </StackPanel>
         </StackPanel>
