@@ -104,13 +104,15 @@
                 <Button Style="{StaticResource IconButton}" Content="&#xE893;" FontSize="20" Padding="10" Command="{Binding NextCommand}" ToolTip="Sonraki" />
             </StackPanel>
             <!-- Volume of the playing app (volume mixer), hidden when the app has no matching audio session -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0"
-                        Visibility="{Binding HasAppVolume, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="11"
-                           Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" Opacity="0.7" />
-                <Slider x:Name="AppVolumeSlider" Style="{StaticResource ThinSlider}" Width="220" Margin="8,0,0,0"
+            <!-- The bar alone is centred; the icon hangs outside its left edge so it doesn't shift it. -->
+            <Grid HorizontalAlignment="Center" Margin="0,12,0,0"
+                  Visibility="{Binding HasAppVolume, Converter={StaticResource BoolToVis}}">
+                <Slider x:Name="AppVolumeSlider" Style="{StaticResource ThinSlider}" Width="220"
                         VerticalAlignment="Center" Value="{Binding AppVolume, Mode=TwoWay}" />
-            </StackPanel>
+                <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="11" IsHitTestVisible="False"
+                           Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" Opacity="0.7"
+                           HorizontalAlignment="Left" Margin="-19,0,0,0" />
+            </Grid>
         </StackPanel>
     </Grid>
 </UserControl>
