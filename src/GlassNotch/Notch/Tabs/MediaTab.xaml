@@ -27,20 +27,20 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
-                        <Grid Background="Transparent" Height="16">
-                            <Border Height="4" CornerRadius="2" Background="#33FFFFFF" VerticalAlignment="Center" />
+                        <Grid Background="Transparent" Height="14">
+                            <Border Height="3" CornerRadius="1.5" Background="#26FFFFFF" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
-                                    <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                    <RepeatButton Focusable="False" IsHitTestVisible="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="4" CornerRadius="2,0,0,2" Background="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                                                <Border Height="3" CornerRadius="1.5" Background="#8CFFFFFF" VerticalAlignment="Center" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
                                 </Track.DecreaseRepeatButton>
                                 <Track.IncreaseRepeatButton>
-                                    <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                    <RepeatButton Focusable="False" IsHitTestVisible="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
                                                 <Border Background="Transparent" />
@@ -49,16 +49,22 @@
                                     </RepeatButton>
                                 </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
-                                    <Thumb Focusable="False">
+                                    <Thumb x:Name="Knob" Focusable="False" Opacity="0" IsHitTestVisible="False">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Ellipse Width="12" Height="12" Fill="{StaticResource TextBrush}" />
+                                                <Ellipse Width="9" Height="9" Fill="#E6FFFFFF" />
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
                                 </Track.Thumb>
                             </Track>
                         </Grid>
+                        <!-- Knob only while hovering/dragging, so the idle bar stays quiet -->
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Knob" Property="Opacity" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -99,20 +105,13 @@
                 <Button Style="{StaticResource IconButton}" Content="&#xE893;" FontSize="20" Padding="10" Command="{Binding NextCommand}" ToolTip="Sonraki" />
             </StackPanel>
             <!-- Volume of the playing app (volume mixer), hidden when the app has no matching audio session -->
-            <Grid Margin="0,2,0,0" Visibility="{Binding HasAppVolume, Converter={StaticResource BoolToVis}}"
-                  ToolTip="Uygulama ses düzeyi">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="30" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="14"
-                           Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
-                <Slider x:Name="AppVolumeSlider" Grid.Column="1" Style="{StaticResource ThinSlider}" Margin="10,0"
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0"
+                        Visibility="{Binding HasAppVolume, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                           Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" Opacity="0.7" />
+                <Slider x:Name="AppVolumeSlider" Style="{StaticResource ThinSlider}" Width="120" Margin="8,0,0,0"
                         VerticalAlignment="Center" Value="{Binding AppVolume, Mode=TwoWay}" />
-                <TextBlock Grid.Column="2" Text="{Binding AppVolume, StringFormat={}{0:0}}" FontSize="11"
-                           Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-            </Grid>
+            </StackPanel>
         </StackPanel>
     </Grid>
 </UserControl>

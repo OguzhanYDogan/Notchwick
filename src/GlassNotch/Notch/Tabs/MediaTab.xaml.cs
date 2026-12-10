@@ -10,11 +10,8 @@ public partial class MediaTab : UserControl
         InitializeComponent();
         DataContext = vm;
         UpdatePlayGlyph(vm);
-        AppVolumeSlider.PreviewMouseWheel += (_, e) =>
-        {
-            vm.AppVolume = Math.Clamp(Math.Round(vm.AppVolume) + Math.Sign(e.Delta) * 5, 0, 100);
-            e.Handled = true;
-        };
+        // Same press-and-drag + eased movement + wheel as the control panel sliders; no rounded clip.
+        GlassNotch.Controls.SmoothSlider.Attach(AppVolumeSlider, cornerRadius: 0);
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MediaViewModel.IsPlaying)) UpdatePlayGlyph(vm);

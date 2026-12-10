@@ -11,12 +11,12 @@ namespace GlassNotch.Controls;
 /// </summary>
 public sealed class SmoothSlider
 {
-    private const double Ease = 0.3, WheelStep = 5, CornerRadius = 16;
+    private const double Ease = 0.3, WheelStep = 5, DefaultCornerRadius = 16;
     private readonly Slider _slider;
     private double _target;
     private bool _animating, _labelHooked;
 
-    private SmoothSlider(Slider slider)
+    private SmoothSlider(Slider slider, double cornerRadius)
     {
         _slider = slider;
         slider.PreviewMouseLeftButtonDown += OnDown;
@@ -25,7 +25,7 @@ public sealed class SmoothSlider
         slider.PreviewMouseWheel += OnWheel;
         // Clip to the rounded tile so the fill never pokes out of the corners (e.g. at 100%).
         slider.SizeChanged += (_, e) =>
-            slider.Clip = new RectangleGeometry(new Rect(e.NewSize), CornerRadius, CornerRadius);
+            slider.Clip = cornerRadius > 0 ? new RectangleGeometry(new Rect(e.NewSize), cornerRadius, cornerRadius) : null;
         slider.SizeChanged += (_, _) => UpdateTextColor();
         slider.ValueChanged += (_, _) => UpdateTextColor();
         slider.Loaded += (_, _) => UpdateTextColor();
@@ -53,7 +53,8 @@ public sealed class SmoothSlider
         dark.Clip = new RectangleGeometry(new Rect(-2, cut, dark.ActualWidth + 4, height));
     }
 
-    public static void Attach(Slider slider) => _ = new SmoothSlider(slider);
+    /// <summary>Attaches drag/wheel/easing; <paramref name="cornerRadius"/> clips a fill-style tile (0 = no clip).</summary>
+    public static void Attach(Slider slider, double cornerRadius = DefaultCornerRadius) => _ = new SmoothSlider(slider, cornerRadius);
 
     private void OnDown(object sender, MouseButtonEventArgs e)
     {
@@ -87,9 +88,10 @@ public sealed class SmoothSlider
 
     private double ValueAt(Point p)
     {
-        var h = _slider.ActualHeight;
-        if (h <= 0) return _slider.Value;
-        var fraction = 1 - p.Y / h;
+        var vertical = _slider.Orientation == Orientation.Vertical;
+        var length = vertical ? _slider.ActualHeight : _slider.ActualWidth;
+        if (length <= 0) return _slider.Value;
+        var fraction = vertical ? 1 - p.Y / length : p.X / length;
         return _slider.Minimum + Math.Clamp(fraction, 0, 1) * (_slider.Maximum - _slider.Minimum);
     }
 
