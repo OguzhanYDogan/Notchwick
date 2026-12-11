@@ -1,4 +1,5 @@
 using System.IO;
+using GlassNotch.Core.Diagnostics;
 
 namespace GlassNotch.Services;
 
@@ -9,14 +10,14 @@ public static class Log
 
     private static readonly object Gate = new();
 
+    /// <summary>Writes to log.txt; past 1 MB it moves to log.old.txt and a new file starts.</summary>
     public static void Error(string context, Exception? e)
     {
         try
         {
             lock (Gate)
             {
-                Directory.CreateDirectory(Folder);
-                File.AppendAllText(Path.Combine(Folder, "log.txt"),
+                LogFile.Append(Path.Combine(Folder, "log.txt"),
                     $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{context}] {e}{Environment.NewLine}");
             }
         }
