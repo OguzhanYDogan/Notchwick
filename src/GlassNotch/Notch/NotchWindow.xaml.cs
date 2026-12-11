@@ -16,12 +16,13 @@ public partial class NotchWindow : Window
     private double CollapsedHeight => ViewModel.IsPlaying ? PlayingHeight : IdleHeight;
     public const double ExpandedWidth = 560, ExpandedHeight = 264;
     private static readonly TimeSpan OpenDelay = TimeSpan.FromMilliseconds(150);
-    private static readonly TimeSpan CloseDelay = TimeSpan.FromMilliseconds(400);
     private static readonly Duration AnimDuration = new(TimeSpan.FromMilliseconds(250));
 
     private static readonly (NotchTab Tab, string Glyph, string Tip)[] Tabs =
     [
         (NotchTab.Media, "", "Medya"),
+        (NotchTab.Notifications, "\uEA8F", "Bildirimler"),
+        (NotchTab.Calendar, "\uE787", "Takvim"),
         (NotchTab.Clipboard, "", "Pano"),
         (NotchTab.Audio, "", "Ses cihazları"),
         (NotchTab.System, "", "Sistem"),
@@ -37,8 +38,8 @@ public partial class NotchWindow : Window
     // Notification banner
     public const double NotifyWidth = 400, NotifyHeight = 86;
     private static readonly TimeSpan NotifyDuration = TimeSpan.FromSeconds(5);
-    private const int MaxQueuedNotifications = 3;
-    private readonly Queue<GlassNotch.Services.NotificationInfo> _notifyQueue = new();
+    private const int MaxQueuedNotifications = 10;
+    private readonly GlassNotch.Core.Notifications.BoundedQueue<GlassNotch.Services.NotificationInfo> _notifyQueue = new(MaxQueuedNotifications);
     private readonly DispatcherTimer _notifyTimer = new() { Interval = NotifyDuration };
     private bool _notifying;
     private nint _hwnd;
@@ -47,6 +48,9 @@ public partial class NotchWindow : Window
 
     /// <summary>When true the notch stays open regardless of the cursor (e.g. while a text box has focus).</summary>
     public bool Pinned { get; set; }
+
+    /// <summary>Opened by hotkey or tray menu: kept open until the cursor has been over it once.</summary>
+    private bool _awaitingVisit;
 
     public NotchWindow(NotchViewModel vm, Func<NotchTab, FrameworkElement>? tabFactory = null)
     {
@@ -72,6 +76,10 @@ public partial class NotchWindow : Window
         _hoverTimer.Start();
         _notifyTimer.Tick += (_, _) => NextNotification();
         ShowTab(vm.SelectedTab);
+        // The content keeps its open size and stays centred under the growing pill: only its position changes per frame.
+        Expanded.Width = ExpandedWidth - Expanded.Margin.Left - Expanded.Margin.Right;
+        Expanded.Height = ExpandedHeight - Expanded.Margin.Top - Expanded.Margin.Bottom;
+        Pill.SizeChanged += (_, _) => Canvas.SetLeft(Expanded, Math.Round((Pill.ActualWidth - ExpandedWidth) / 2));
     }
 
     public void Reposition()
@@ -86,14 +94,17 @@ public partial class NotchWindow : Window
     /// <summary>Opens the notch on a given tab (tray menu, hotkey).</summary>
     public void Open(NotchTab tab)
     {
+        SetSuppressed(false); // asked for explicitly: show it even over a full-screen app
         ViewModel.SelectedTab = tab;
+        if (!ViewModel.IsExpanded) _awaitingVisit = true;
         SetExpanded(true);
     }
 
     public void Toggle()
     {
+        SetSuppressed(false);
         if (ViewModel.IsExpanded) { Pinned = false; SetExpanded(false); }
-        else SetExpanded(true);
+        else { _awaitingVisit = true; SetExpanded(true); }
     }
 
     /// <summary>Lets the window take keyboard focus (for text input); undone on collapse.</summary>
@@ -103,6 +114,13 @@ public partial class NotchWindow : Window
         NativeMethods.RemoveExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
         Pinned = true;
         Activate();
+    }
+
+    /// <summary>Text input is done (e.g. an editor closed): the notch closes by hover again and stops taking focus.</summary>
+    public void EndActivation()
+    {
+        Pinned = false;
+        if (_hwnd != 0) NativeMethods.AddExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
     }
 
     private void BuildTabBar()
@@ -168,16 +186,16 @@ public partial class NotchWindow : Window
     /// <summary>Widens the collapsed pill to show a toast for a few seconds; queued if one is showing.</summary>
     public void ShowNotification(GlassNotch.Services.NotificationInfo info)
     {
-        if (ViewModel.IsExpanded) return; // the user is already looking at the notch
-        if (_notifyQueue.Count >= MaxQueuedNotifications) _notifyQueue.Dequeue();
+        if (_suppressed) return; // a full-screen app is in front: no banner over it
         _notifyQueue.Enqueue(info);
-        if (!_notifying) NextNotification();
+        // While the notch is open it waits in the queue and is shown once the notch closes.
+        if (!_notifying && !ViewModel.IsExpanded) NextNotification();
     }
 
     private void NextNotification()
     {
-        if (_notifyQueue.Count == 0 || ViewModel.IsExpanded) { StopNotifications(animateBack: true); return; }
-        var n = _notifyQueue.Dequeue();
+        if (ViewModel.IsExpanded) { StopNotifications(animateBack: false, clearQueue: false); return; }
+        if (!_notifyQueue.TryDequeue(out var n)) { StopNotifications(animateBack: true); return; }
         NotifyIcon.ImageSource = n.Icon;
         NotifyApp.Text = n.App;
         NotifyTitle.Text = n.Title;
@@ -201,10 +219,10 @@ public partial class NotchWindow : Window
         _notifyTimer.Start();
     }
 
-    private void StopNotifications(bool animateBack)
+    private void StopNotifications(bool animateBack, bool clearQueue = true)
     {
         _notifyTimer.Stop();
-        _notifyQueue.Clear();
+        if (clearQueue) _notifyQueue.Clear();
         if (!_notifying) return;
         _notifying = false;
         Notify.BeginAnimation(OpacityProperty, null);
@@ -227,15 +245,85 @@ public partial class NotchWindow : Window
         return p.X >= topLeft.X && p.X <= bottomRight.X && p.Y >= topLeft.Y - 1 && p.Y <= bottomRight.Y;
     }
 
+    private bool _suppressed;
+
+    private int _dropGeneration; // a newer hide/show cancels the steps of an older one still running
+    private const double DropSize = 22;
+
+    /// <summary>
+    /// Hides the notch while another app is full screen, like a water drop: the pill draws in to a drop,
+    /// then the drop is pulled up into the top edge. Showing plays it in reverse: the drop falls and spreads.
+    /// </summary>
+    public void SetSuppressed(bool suppressed)
+    {
+        if (_suppressed == suppressed) return;
+        _suppressed = suppressed;
+        var gen = ++_dropGeneration;
+
+        if (suppressed)
+        {
+            SetExpanded(false);
+            if (_notifying) StopNotifications(animateBack: false);
+            _notifyQueue.Clear(); // full screen: Windows keeps them in the Action Center silently, so do we
+            Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
+            Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
+
+            // 1) draw in: narrow to a round drop, slightly deeper than the pill
+            var inEase = new CubicEase { EasingMode = EasingMode.EaseInOut };
+            var narrow = new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(280)) { EasingFunction = inEase };
+            narrow.Completed += (_, _) =>
+            {
+                if (gen != _dropGeneration) return;
+                // 2) pulled up into the edge, speeding up like surface tension snapping it back
+                var up = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseIn, Amplitude = 0.35 } };
+                up.Completed += (_, _) => { if (gen == _dropGeneration) Hide(); };
+                Pill.BeginAnimation(HeightProperty, up);
+            };
+            Pill.BeginAnimation(WidthProperty, narrow);
+            Pill.BeginAnimation(HeightProperty, new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(280)) { EasingFunction = inEase });
+        }
+        else
+        {
+            // Start as a hidden drop at the edge (also covers a hide that was cut short).
+            Pill.BeginAnimation(WidthProperty, null);
+            Pill.BeginAnimation(HeightProperty, null);
+            Pill.Width = DropSize;
+            Pill.Height = 0;
+            Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
+            Mini.BeginAnimation(OpacityProperty, null);
+            Mini.Opacity = 0;
+            Show(); // ShowActivated is false: never takes focus from the app
+            Topmost = false; Topmost = true;
+
+            // 1) the drop falls out of the edge with a small bounce
+            var fall = new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(220)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.5 } };
+            fall.Completed += (_, _) =>
+            {
+                if (gen != _dropGeneration) return;
+                if (ViewModel.IsExpanded) { Mini.BeginAnimation(OpacityProperty, null); Mini.Opacity = 1; return; } // opened by hotkey meanwhile
+                // 2) and spreads back into the pill
+                var spread = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 };
+                var d = TimeSpan.FromMilliseconds(320);
+                Pill.BeginAnimation(WidthProperty, new DoubleAnimation(CollapsedWidth, d) { EasingFunction = spread });
+                Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, d) { EasingFunction = spread });
+                SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
+                Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d) { BeginTime = TimeSpan.FromMilliseconds(160) });
+            };
+            Pill.BeginAnimation(HeightProperty, fall);
+        }
+    }
+
     private void OnHoverTick()
     {
+        if (_suppressed) return;
         var inside = CursorInsidePill();
         var now = DateTime.UtcNow;
-        if (inside) { _outsideSince = null; _insideSince ??= now; }
+        if (inside) { _outsideSince = null; _insideSince ??= now; _awaitingVisit = false; }
         else { _insideSince = null; _outsideSince ??= now; }
 
         if (!ViewModel.IsExpanded && inside && now - _insideSince >= OpenDelay) SetExpanded(true);
-        else if (ViewModel.IsExpanded && !inside && !Pinned && now - _outsideSince >= CloseDelay) SetExpanded(false);
+        else if (ViewModel.IsExpanded && NotchHover.ShouldClose(inside, Pinned, _awaitingVisit, now - (_outsideSince ?? now)))
+            SetExpanded(false);
     }
 
     private void SetExpanded(bool expanded)
@@ -247,9 +335,8 @@ public partial class NotchWindow : Window
         Pill.BeginAnimation(WidthProperty, new DoubleAnimation(expanded ? ExpandedWidth : CollapsedWidth, AnimDuration) { EasingFunction = ease });
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(expanded ? ExpandedHeight : CollapsedHeight, AnimDuration) { EasingFunction = ease });
         SetCornerRadius(expanded ? 26 : Math.Ceiling(CollapsedHeight / 2));
-        Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(expanded ? 0 : 1, AnimDuration));
 
-        if (_notifying) StopNotifications(animateBack: false);
+        if (_notifying) StopNotifications(animateBack: false, clearQueue: false); // the rest is shown after the notch closes
 
         if (expanded)
         {
@@ -260,6 +347,7 @@ public partial class NotchWindow : Window
         else
         {
             Pinned = false;
+            _awaitingVisit = false;
             if (_hwnd != 0) NativeMethods.AddExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
             var fade = new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(120)));
             fade.Completed += (_, _) =>
@@ -267,6 +355,7 @@ public partial class NotchWindow : Window
                 if (ViewModel.IsExpanded) return;
                 Expanded.Visibility = Visibility.Collapsed;
                 Mini.Visibility = Visibility.Visible;
+                if (_notifyQueue.Count > 0 && !_suppressed) NextNotification(); // what arrived while it was open
             };
             Expanded.BeginAnimation(OpacityProperty, fade);
         }

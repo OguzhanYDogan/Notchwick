@@ -42,6 +42,21 @@ public class ClipboardHistoryTests
     }
 
     [Fact]
+    public void Lowering_limit_trims_oldest_unpinned_and_notifies()
+    {
+        var h = new ClipboardHistory(10);
+        var a = h.Add(Text("a")); h.TogglePin(a.Id);
+        foreach (var t in new[] { "1", "2", "3" }) h.Add(Text(t));
+        var changed = 0;
+        h.Changed += () => changed++;
+
+        h.Limit = 2;
+
+        Assert.Equal(["a", "3", "2"], h.Items.Select(i => i.Text));
+        Assert.Equal(1, changed);
+    }
+
+    [Fact]
     public void Add_OverLimit_KeepsPinned()
     {
         var h = new ClipboardHistory(2);

@@ -58,7 +58,9 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Expanded content -->
+            <!-- Expanded content: sized to the open pill and centred from code on a canvas, so the pill
+                 animation only clips it; the tabs are never re-laid out on every frame -->
+            <Canvas>
             <Grid x:Name="Expanded" Opacity="0" Visibility="Collapsed" Margin="14,6,14,14">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -67,8 +69,9 @@
                 <StackPanel x:Name="TabBar" Orientation="Horizontal" HorizontalAlignment="Center" />
                 <ContentControl x:Name="TabHost" Grid.Row="1" Margin="0,8,0,0" Focusable="False" />
             </Grid>
+            </Canvas>
 
-            <!-- Glass rim: thin light edge so the collapsed pill stands out on dark screens -->
+            <!-- Glass rim: thin light edge around the pill in every state (collapsed, open, notification, drop) -->
             <Border x:Name="Glow" IsHitTestVisible="False" BorderThickness="1,0,1,1"
                     CornerRadius="{Binding CornerRadius, ElementName=Pill}">
                 <Border.BorderBrush>

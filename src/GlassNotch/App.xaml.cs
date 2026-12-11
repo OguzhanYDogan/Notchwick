@@ -22,7 +22,11 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += (_, args) => { Log.Error("dispatcher", args.Exception); args.Handled = true; };
-        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Error("domain", args.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            Log.Error("domain", args.ExceptionObject as Exception);
+            try { Banners?.Dispose(); } catch { /* undone at the next start anyway */ }
+        };
         TaskScheduler.UnobservedTaskException += (_, args) => { Log.Error("task", args.Exception); args.SetObserved(); };
 
         if (e.Args is ["--diag", var diagFile])
@@ -51,6 +55,13 @@ public partial class App : Application
 
         Clipboard = new ClipboardService(new ClipboardStore(Log.Folder), Settings.ClipboardLimit);
         _clipboardVm = new ClipboardViewModel(Clipboard);
+        _calendarVm = new CalendarViewModel(new GlassNotch.Core.Calendar.EventStore(Log.Folder));
+        try { Hotkeys = new HotkeyService(GlassNotch.Core.Settings.Hotkeys.Defaults); }
+        catch (Exception ex) { Log.Error("hotkeys.init", ex); }
+        Banners = new BannerService();
+        Banners.RecoverIfNeeded();
+        if (Settings.HideWindowsBanners) Banners.SetActive(true);
+        _settingsVm = new SettingsViewModel(Settings, SettingsStore, new StartupService(), Clipboard, Hotkeys, Banners);
 
         try
         {
@@ -69,8 +80,19 @@ public partial class App : Application
 
         Notch = new NotchWindow(vm, CreateTab);
         Notch.Show();
+        Hotkeys?.On(GlassNotch.Core.Settings.HotkeyAction.ToggleNotch, () => Notch?.Toggle());
+        Hotkeys?.On(GlassNotch.Core.Settings.HotkeyAction.ToggleMic, () => Audio?.ToggleMic());
+
+        try
+        {
+            Fullscreen = new FullscreenService();
+            Fullscreen.Changed += full => Notch?.SetSuppressed(full);
+            Notch.SetSuppressed(Fullscreen.IsFullscreen);
+        }
+        catch (Exception ex) { Log.Error("fullscreen.init", ex); }
 
         Notifications = new NotificationService();
+        _notificationsVm = new NotificationsViewModel(Notifications);
         Notifications.Arrived += n => Notch?.ShowNotification(n);
         Notifications.Start();
         CreateTray();
@@ -122,19 +144,33 @@ public partial class App : Application
         var radios = new RadioService();
         Diagnostics.Register("wifi", () => Task.Run(() => radios.GetAsync(RadioKind.WiFi)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
         Diagnostics.Register("bluetooth", () => Task.Run(() => radios.GetAsync(RadioKind.Bluetooth)).GetAwaiter().GetResult()?.ToString() ?? "n/a");
+        Diagnostics.Register("fullscreen", () => FullscreenService.Probe().Detail); // read-only
+        Diagnostics.Register("banners", () => // read-only: what the "hide banners" switch would change
+        {
+            var apps = BannerService.ReadApps();
+            var plan = GlassNotch.Core.Notifications.BannerPlan.Hide(apps, new Dictionary<string, int?>());
+            return $"apps={apps.Count} wouldHide={plan.ToHide.Count} alreadyOff={string.Join(",", apps.Where(a => a.ShowBanner == 0).Select(a => a.AppKey))} " +
+                   $"notInCenter={string.Join(",", apps.Where(a => a.ShowInActionCenter == 0).Select(a => a.AppKey))} backup={File.Exists(Path.Combine(Log.Folder, "banner-backup.json"))}";
+        });
         Diagnostics.Write(file);
     }
 
     private MediaViewModel? _mediaVm;
     private ClipboardViewModel? _clipboardVm;
+    private NotificationsViewModel? _notificationsVm;
+    private CalendarViewModel? _calendarVm;
     private AudioViewModel? _audioVm;
     private SystemViewModel? _systemVm;
     private ControlsViewModel? _controlsVm;
+    private SettingsViewModel? _settingsVm;
     public static SystemStatsService? Stats { get; private set; }
     public static MediaService? Media { get; private set; }
     public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
+    public static HotkeyService? Hotkeys { get; private set; }
+    public static FullscreenService? Fullscreen { get; private set; }
+    public static BannerService? Banners { get; private set; }
 
     /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
     private void OnExpandedChanged(bool expanded)
@@ -159,10 +195,13 @@ public partial class App : Application
     private FrameworkElement? CreateTabOrNull(NotchTab tab) => tab switch
     {
         NotchTab.Media => new MediaTab(_mediaVm!),
+        NotchTab.Notifications => new NotificationsTab(_notificationsVm!),
+        NotchTab.Calendar => new CalendarTab(_calendarVm!),
         NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
         NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
         NotchTab.System => new SystemTab(_systemVm!),
         NotchTab.Controls => new ControlsTab(_controlsVm!),
+        NotchTab.Settings => new SettingsTab(_settingsVm!),
         _ => null,
     };
 
@@ -206,6 +245,9 @@ public partial class App : Application
     {
         Clipboard?.Dispose();
         Audio?.Dispose();
+        Hotkeys?.Dispose();
+        Fullscreen?.Dispose();
+        Banners?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _singleInstance?.Dispose();
         base.OnExit(e);

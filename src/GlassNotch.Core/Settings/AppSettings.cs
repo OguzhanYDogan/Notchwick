@@ -10,5 +10,6 @@ public class AppSettings
     public double TaskbarBottomGap { get; set; } = 8;
     public double TaskbarIconSize { get; set; } = 32;
     public bool StartWithWindows { get; set; }
+    public bool HideWindowsBanners { get; set; }
     public int ClipboardLimit { get; set; } = 200;
 }
