@@ -74,6 +74,10 @@ public partial class NotchWindow : Window
         _hoverTimer.Start();
         _notifyTimer.Tick += (_, _) => NextNotification();
         ShowTab(vm.SelectedTab);
+        // The content keeps its open size and stays centred under the growing pill: only its position changes per frame.
+        Expanded.Width = ExpandedWidth - Expanded.Margin.Left - Expanded.Margin.Right;
+        Expanded.Height = ExpandedHeight - Expanded.Margin.Top - Expanded.Margin.Bottom;
+        Pill.SizeChanged += (_, _) => Canvas.SetLeft(Expanded, Math.Round((Pill.ActualWidth - ExpandedWidth) / 2));
     }
 
     public void Reposition()

@@ -24,8 +24,22 @@
                            Foreground="{StaticResource AccentBrush}" FontSize="12" />
             </Grid>
         </Border>
-        <ScrollViewer Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
-            <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+        <!-- Virtualized: only the rows on screen exist, so opening the notch never lays out the whole history -->
+        <ItemsControl Grid.Row="1" Margin="0,8,0,0" ItemsSource="{Binding Rows}" Focusable="False"
+                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+            <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" CanContentScroll="True">
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border x:Name="Row" Background="{StaticResource TileBrush}" CornerRadius="10" Margin="0,0,4,6"
@@ -74,8 +88,7 @@
                         </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+        </ItemsControl>
         <TextBlock Grid.Row="1" Text="Henüz kopyalanan bir şey yok" HorizontalAlignment="Center" VerticalAlignment="Center"
                    Foreground="{StaticResource SubTextBrush}" x:Name="EmptyText" />
     </Grid>
