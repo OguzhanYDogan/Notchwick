@@ -21,6 +21,7 @@ public partial class NotchWindow : Window
     private static readonly (NotchTab Tab, string Glyph, string Tip)[] Tabs =
     [
         (NotchTab.Media, "", "Medya"),
+        (NotchTab.Notifications, "\uEA8F", "Bildirimler"),
         (NotchTab.Clipboard, "", "Pano"),
         (NotchTab.Audio, "", "Ses cihazları"),
         (NotchTab.System, "", "Sistem"),

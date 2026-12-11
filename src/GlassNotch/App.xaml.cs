@@ -91,6 +91,7 @@ public partial class App : Application
         catch (Exception ex) { Log.Error("fullscreen.init", ex); }
 
         Notifications = new NotificationService();
+        _notificationsVm = new NotificationsViewModel(Notifications);
         Notifications.Arrived += n => Notch?.ShowNotification(n);
         Notifications.Start();
         CreateTray();
@@ -155,6 +156,7 @@ public partial class App : Application
 
     private MediaViewModel? _mediaVm;
     private ClipboardViewModel? _clipboardVm;
+    private NotificationsViewModel? _notificationsVm;
     private AudioViewModel? _audioVm;
     private SystemViewModel? _systemVm;
     private ControlsViewModel? _controlsVm;
@@ -191,6 +193,7 @@ public partial class App : Application
     private FrameworkElement? CreateTabOrNull(NotchTab tab) => tab switch
     {
         NotchTab.Media => new MediaTab(_mediaVm!),
+        NotchTab.Notifications => new NotificationsTab(_notificationsVm!),
         NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
         NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
         NotchTab.System => new SystemTab(_systemVm!),

@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace GlassNotch.Notch;
 
-public enum NotchTab { Media, Clipboard, Audio, System, Controls, Settings }
+public enum NotchTab { Media, Notifications, Clipboard, Audio, System, Controls, Settings }
 
 public partial class NotchViewModel : ObservableObject
 {
