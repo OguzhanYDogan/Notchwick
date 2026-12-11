@@ -55,6 +55,7 @@ public partial class App : Application
 
         Clipboard = new ClipboardService(new ClipboardStore(Log.Folder), Settings.ClipboardLimit);
         _clipboardVm = new ClipboardViewModel(Clipboard);
+        _calendarVm = new CalendarViewModel(new GlassNotch.Core.Calendar.EventStore(Log.Folder));
         try { Hotkeys = new HotkeyService(GlassNotch.Core.Settings.Hotkeys.Defaults); }
         catch (Exception ex) { Log.Error("hotkeys.init", ex); }
         Banners = new BannerService();
@@ -157,6 +158,7 @@ public partial class App : Application
     private MediaViewModel? _mediaVm;
     private ClipboardViewModel? _clipboardVm;
     private NotificationsViewModel? _notificationsVm;
+    private CalendarViewModel? _calendarVm;
     private AudioViewModel? _audioVm;
     private SystemViewModel? _systemVm;
     private ControlsViewModel? _controlsVm;
@@ -194,6 +196,7 @@ public partial class App : Application
     {
         NotchTab.Media => new MediaTab(_mediaVm!),
         NotchTab.Notifications => new NotificationsTab(_notificationsVm!),
+        NotchTab.Calendar => new CalendarTab(_calendarVm!),
         NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
         NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
         NotchTab.System => new SystemTab(_systemVm!),

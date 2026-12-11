@@ -22,6 +22,7 @@ public partial class NotchWindow : Window
     [
         (NotchTab.Media, "", "Medya"),
         (NotchTab.Notifications, "\uEA8F", "Bildirimler"),
+        (NotchTab.Calendar, "\uE787", "Takvim"),
         (NotchTab.Clipboard, "", "Pano"),
         (NotchTab.Audio, "", "Ses cihazları"),
         (NotchTab.System, "", "Sistem"),
@@ -113,6 +114,13 @@ public partial class NotchWindow : Window
         NativeMethods.RemoveExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
         Pinned = true;
         Activate();
+    }
+
+    /// <summary>Text input is done (e.g. an editor closed): the notch closes by hover again and stops taking focus.</summary>
+    public void EndActivation()
+    {
+        Pinned = false;
+        if (_hwnd != 0) NativeMethods.AddExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
     }
 
     private void BuildTabBar()
