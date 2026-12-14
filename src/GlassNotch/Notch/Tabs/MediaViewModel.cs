@@ -12,7 +12,7 @@ public partial class MediaViewModel : ObservableObject
     private readonly MediaService _media;
     private readonly AppVolumeService _appVolumeSvc;
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
-    private bool _active, _readingVolume;
+    private bool _active, _readingVolume, _seeking;
 
     [ObservableProperty] private bool _hasSession;
     [ObservableProperty] private string _title = "";
@@ -22,6 +22,8 @@ public partial class MediaViewModel : ObservableObject
     [ObservableProperty] private string _positionText = "0:00";
     [ObservableProperty] private string _durationText = "0:00";
     [ObservableProperty] private bool _isPlaying;
+    /// <summary>The playing app lets the progress bar be dragged to another point in the track.</summary>
+    [ObservableProperty] private bool _canSeek;
 
     /// <summary>Volume (0–100) of the app that is playing, as in the Windows volume mixer.</summary>
     [ObservableProperty] private double _appVolume;
@@ -52,9 +54,29 @@ public partial class MediaViewModel : ObservableObject
         Title = s.HasSession ? (string.IsNullOrWhiteSpace(s.Title) ? "Bilinmeyen parça" : s.Title) : "Şu an bir şey çalmıyor";
         Artist = s.Artist;
         IsPlaying = s.IsPlaying;
+        CanSeek = s.HasSession && _media.CanSeek;
+        if (_seeking) { DurationText = MediaProgress.Format(s.Duration); return; } // the bar is under the finger
         Progress = MediaProgress.Fraction(s);
         PositionText = MediaProgress.Format(s.Position);
         DurationText = MediaProgress.Format(s.Duration);
+    }
+
+    public bool IsSeeking => _seeking;
+
+    /// <summary>Dragging the progress bar: the bar and the time follow the pointer; nothing is sent yet.</summary>
+    public void PreviewSeek(double fraction)
+    {
+        _seeking = true;
+        Progress = Math.Clamp(fraction, 0, 1);
+        PositionText = MediaProgress.Format(MediaProgress.PositionAt(fraction, _media.Current.Duration));
+    }
+
+    /// <summary>Released: jump the track there (one request, not one per pixel of the drag).</summary>
+    public async Task CommitSeek(double fraction)
+    {
+        _seeking = false;
+        await _media.SeekAsync(MediaProgress.PositionAt(fraction, _media.Current.Duration));
+        Apply(_media.Current);
     }
 
     private void ReadAppVolume()

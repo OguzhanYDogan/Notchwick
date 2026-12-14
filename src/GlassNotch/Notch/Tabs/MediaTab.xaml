@@ -3,20 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <Style x:Key="ThinProgress" TargetType="ProgressBar">
-            <Setter Property="Height" Value="4" />
-            <Setter Property="Maximum" Value="1" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ProgressBar">
-                        <Grid>
-                            <Border x:Name="PART_Track" Background="#33FFFFFF" CornerRadius="2" />
-                            <Border x:Name="PART_Indicator" Background="{StaticResource TextBrush}" CornerRadius="2" HorizontalAlignment="Left" />
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <!-- Thin horizontal volume slider: 4px track, white fill, small round thumb -->
         <Style x:Key="ThinSlider" TargetType="Slider">
             <Setter Property="Minimum" Value="0" />
@@ -195,7 +181,9 @@
             <TextBlock Text="{Binding Artist}" FontSize="14" Foreground="{StaticResource SubTextBrush}"
                        TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
             <StackPanel Visibility="{Binding HasSession, Converter={StaticResource BoolToVis}}">
-                <ProgressBar Style="{StaticResource ThinProgress}" Value="{Binding Progress, Mode=OneWay}" Margin="0,18,0,4" />
+                <!-- Drag (or click) to jump in the track; the dot shows on hover, like the volume bar -->
+                <Slider x:Name="SeekBar" Style="{StaticResource ThinSlider}" Maximum="1" Margin="0,13,0,-1"
+                        Value="{Binding Progress, Mode=OneWay}" IsEnabled="{Binding CanSeek}" />
                 <Grid>
                     <TextBlock Text="{Binding PositionText}" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
                     <TextBlock Text="{Binding DurationText}" FontSize="11" Foreground="{StaticResource SubTextBrush}" HorizontalAlignment="Right" />

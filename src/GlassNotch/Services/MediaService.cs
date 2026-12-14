@@ -14,7 +14,7 @@ public sealed class MediaService
     private Session? _session;
     private string _title = "", _artist = "";
     private BitmapImage? _cover;
-    private TimeSpan _position, _duration;
+    private TimeSpan _position, _duration, _start;
     private DateTimeOffset _positionStamp;
     private bool _playing;
 
@@ -53,6 +53,33 @@ public sealed class MediaService
     public Task PlayPauseAsync() => Run(s => s.TryTogglePlayPauseAsync().AsTask());
     public Task NextAsync() => Run(s => s.TrySkipNextAsync().AsTask());
     public Task PreviousAsync() => Run(s => s.TrySkipPreviousAsync().AsTask());
+
+    /// <summary>Whether the playing app lets us move its position (most players and browsers do).</summary>
+    public bool CanSeek
+    {
+        get
+        {
+            try { return _session?.GetPlaybackInfo()?.Controls?.IsPlaybackPositionEnabled ?? false; }
+            catch { return false; }
+        }
+    }
+
+    /// <summary>
+    /// Jumps to <paramref name="position"/>. The new position shows at once; if the app refuses, the real one is
+    /// read back so the bar does not lie.
+    /// </summary>
+    public async Task SeekAsync(TimeSpan position)
+    {
+        var s = _session;
+        if (s == null) return;
+        _position = position;
+        _positionStamp = DateTimeOffset.Now;
+        try
+        {
+            if (!await s.TryChangePlaybackPositionAsync((_start + position).Ticks)) { ReadTimeline(s); Raise(); }
+        }
+        catch (Exception e) { Log.Error("media.seek", e); }
+    }
 
     private async Task Run(Func<Session, Task<bool>> action)
     {
@@ -123,6 +150,7 @@ public sealed class MediaService
         {
             var t = s.GetTimelineProperties();
             _duration = t.EndTime - t.StartTime;
+            _start = t.StartTime;
             _position = t.Position - t.StartTime;
             _positionStamp = t.LastUpdatedTime == default ? DateTimeOffset.Now : t.LastUpdatedTime;
         }

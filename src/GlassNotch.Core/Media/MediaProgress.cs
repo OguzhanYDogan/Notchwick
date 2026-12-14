@@ -14,6 +14,10 @@ public static class MediaProgress
         return Math.Clamp(s.Position.TotalSeconds / s.Duration.TotalSeconds, 0, 1);
     }
 
+    /// <summary>The time at a point on the progress bar (0 start, 1 end), clamped to the track.</summary>
+    public static TimeSpan PositionAt(double fraction, TimeSpan duration)
+        => duration <= TimeSpan.Zero ? TimeSpan.Zero : duration * Math.Clamp(fraction, 0, 1);
+
     /// <summary>"m:ss", or "h:mm:ss" from one hour up; negatives render as "0:00".</summary>
     public static string Format(TimeSpan t)
     {

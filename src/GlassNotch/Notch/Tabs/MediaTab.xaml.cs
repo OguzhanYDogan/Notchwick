@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
@@ -48,6 +49,7 @@ public partial class MediaTab : UserControl
         UpdatePlayGlyph();
         // Same press-and-drag + eased movement + wheel as the control panel sliders; no rounded clip.
         GlassNotch.Controls.SmoothSlider.Attach(AppVolumeSlider, cornerRadius: 0);
+        HookSeekBar();
         BuildSleeve();
         UpdateCover();
 
@@ -80,6 +82,41 @@ public partial class MediaTab : UserControl
     }
 
     private void UpdatePlayGlyph() => PlayButton.Content = _vm.IsPlaying ? "" : "";
+
+    // ---- seeking ----
+
+    /// <summary>Press, drag, release on the progress bar: the bar follows the pointer, the jump happens on release.</summary>
+    private void HookSeekBar()
+    {
+        SeekBar.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            SeekBar.CaptureMouse();
+            _vm.PreviewSeek(SeekFraction(e));
+            e.Handled = true;
+        };
+        SeekBar.PreviewMouseMove += (_, e) =>
+        {
+            if (!SeekBar.IsMouseCaptured) return;
+            _vm.PreviewSeek(SeekFraction(e));
+            e.Handled = true;
+        };
+        SeekBar.PreviewMouseLeftButtonUp += (_, e) =>
+        {
+            if (!SeekBar.IsMouseCaptured) return;
+            var fraction = SeekFraction(e);
+            _ = _vm.CommitSeek(fraction); // ends the seek first, so releasing the capture below does not commit twice
+            SeekBar.ReleaseMouseCapture();
+            e.Handled = true;
+        };
+        // Capture lost mid-drag (the notch closed, another window took the mouse): go where the bar was left.
+        SeekBar.LostMouseCapture += (_, _) =>
+        {
+            if (_vm.IsSeeking) _ = _vm.CommitSeek(SeekBar.Value);
+        };
+    }
+
+    private double SeekFraction(MouseEventArgs e)
+        => SeekBar.ActualWidth <= 0 ? 0 : Math.Clamp(e.GetPosition(SeekBar).X / SeekBar.ActualWidth, 0, 1);
 
     // ---- state ----
 
