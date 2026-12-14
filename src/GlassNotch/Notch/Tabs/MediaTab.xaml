@@ -27,13 +27,13 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Background="Transparent" Height="14">
-                            <Border Height="3" CornerRadius="1.5" Background="#26FFFFFF" VerticalAlignment="Center" />
+                            <Border Height="3" CornerRadius="1.5" Background="#33FFFFFF" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Focusable="False" IsHitTestVisible="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="3" CornerRadius="1.5" Background="#8CFFFFFF" VerticalAlignment="Center" />
+                                                <Border Height="3" CornerRadius="1.5" Background="{StaticResource TextBrush}" VerticalAlignment="Center" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -76,6 +76,57 @@
                     <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
                 </DataTrigger>
             </Style.Triggers>
+        </Style>
+        <!-- Previous / play-pause / next: no hover box; on hover the glyph grows a little and turns bright white -->
+        <Style x:Key="MediaButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform />
+                            </Border.RenderTransform>
+                            <ContentPresenter x:Name="Glyph" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="White" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.1" Duration="0:0:0.15">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.1" Duration="0:0:0.15">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.2">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.2">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
     <Grid Margin="6,4">
@@ -152,10 +203,10 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0"
                         IsEnabled="{Binding HasSession}">
-                <Button Style="{StaticResource IconButton}" Content="&#xE892;" FontSize="20" Padding="10" Command="{Binding PreviousCommand}" ToolTip="Önceki" />
-                <Button x:Name="PlayButton" Style="{StaticResource IconButton}" FontSize="28" Padding="10" Margin="8,0"
+                <Button Style="{StaticResource MediaButton}" Content="&#xE892;" FontSize="20" Padding="10" Command="{Binding PreviousCommand}" ToolTip="Önceki" />
+                <Button x:Name="PlayButton" Style="{StaticResource MediaButton}" FontSize="28" Padding="10" Margin="8,0"
                         Command="{Binding PlayPauseCommand}" ToolTip="Oynat / Duraklat" Foreground="{StaticResource TextBrush}" />
-                <Button Style="{StaticResource IconButton}" Content="&#xE893;" FontSize="20" Padding="10" Command="{Binding NextCommand}" ToolTip="Sonraki" />
+                <Button Style="{StaticResource MediaButton}" Content="&#xE893;" FontSize="20" Padding="10" Command="{Binding NextCommand}" ToolTip="Sonraki" />
             </StackPanel>
             <!-- Volume of the playing app (volume mixer), hidden when the app has no matching audio session -->
             <!-- The bar alone is centred; the icon hangs outside its left edge so it doesn't shift it. -->
