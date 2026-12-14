@@ -34,6 +34,25 @@ public sealed class AppVolumeService
         }
     }
 
+    /// <summary>Whether the app is muted in the volume mixer (all of its sessions), or null when it has no audio session.</summary>
+    public bool? GetMute(string? appId)
+    {
+        bool? all = null;
+        foreach (var s in Sessions(appId))
+            all = (all ?? true) && s.SimpleAudioVolume.Mute;
+        return all;
+    }
+
+    /// <summary>Mutes or unmutes the app without touching its volume level.</summary>
+    public void SetMute(string? appId, bool mute)
+    {
+        foreach (var s in Sessions(appId))
+        {
+            try { s.SimpleAudioVolume.Mute = mute; }
+            catch (Exception e) { Log.Error("appvolume.mute", e); }
+        }
+    }
+
     private IEnumerable<AudioSessionControl> Sessions(string? appId)
     {
         if (string.IsNullOrWhiteSpace(appId)) yield break;
