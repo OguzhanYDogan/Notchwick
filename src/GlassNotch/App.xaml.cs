@@ -91,11 +91,26 @@ public partial class App : Application
         }
         catch (Exception ex) { Log.Error("fullscreen.init", ex); }
 
+        // Volume keys: the notch shows the level instead of the Windows indicator (see VolumeKeyHook).
+        VolumeKeys = new VolumeKeyHook(() => GlassNotch.Core.Media.VolumeKeys.Intercepts(
+            Settings.VolumeOsd, Fullscreen?.IsFullscreen == true, Audio?.HasOutput == true));
+        VolumeKeys.Pressed += OnVolumeKey;
+
         Notifications = new NotificationService();
         _notificationsVm = new NotificationsViewModel(Notifications);
         Notifications.Arrived += n => Notch?.ShowNotification(n);
         Notifications.Start();
         CreateTray();
+    }
+
+    private void OnVolumeKey(GlassNotch.Core.Media.VolumeKey key)
+    {
+        if (Audio is not { HasOutput: true } audio) return;
+        var (level, muted) = GlassNotch.Core.Media.VolumeKeys.Apply(
+            (int)Math.Round(audio.OutputVolume * 100), audio.OutputMuted, key);
+        audio.OutputVolume = level / 100f;
+        audio.OutputMuted = muted;
+        Notch?.ShowVolume(level, muted);
     }
 
     /// <summary>Read-only probes of every service; see <see cref="Diagnostics"/>.</summary>
@@ -169,6 +184,7 @@ public partial class App : Application
     public static ClipboardService? Clipboard { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
     public static HotkeyService? Hotkeys { get; private set; }
+    public static VolumeKeyHook? VolumeKeys { get; private set; }
     public static FullscreenService? Fullscreen { get; private set; }
     public static BannerService? Banners { get; private set; }
 
@@ -246,6 +262,7 @@ public partial class App : Application
         Clipboard?.Dispose();
         Audio?.Dispose();
         Hotkeys?.Dispose();
+        VolumeKeys?.Dispose();
         Fullscreen?.Dispose();
         Banners?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }

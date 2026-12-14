@@ -42,6 +42,12 @@ public partial class NotchWindow : Window
     private readonly GlassNotch.Core.Notifications.BoundedQueue<GlassNotch.Services.NotificationInfo> _notifyQueue = new(MaxQueuedNotifications);
     private readonly DispatcherTimer _notifyTimer = new() { Interval = NotifyDuration };
     private bool _notifying;
+
+    // Volume strip (volume keys)
+    public const double OsdWidth = 380, OsdHeight = 40;
+    private const double OsdBarWidth = 110;
+    private readonly DispatcherTimer _osdTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
+    private bool _osdShowing, _notifyPaused;
     private nint _hwnd;
 
     public NotchViewModel ViewModel { get; }
@@ -75,6 +81,7 @@ public partial class NotchWindow : Window
         _hoverTimer.Tick += (_, _) => OnHoverTick();
         _hoverTimer.Start();
         _notifyTimer.Tick += (_, _) => NextNotification();
+        _osdTimer.Tick += (_, _) => EndVolume(animateBack: true);
         ShowTab(vm.SelectedTab);
         // The content keeps its open size and stays centred under the growing pill: only its position changes per frame.
         Expanded.Width = ExpandedWidth - Expanded.Margin.Left - Expanded.Margin.Right;
@@ -173,7 +180,7 @@ public partial class NotchWindow : Window
             i++;
         }
 
-        if (!ViewModel.IsExpanded && !_notifying)
+        if (!ViewModel.IsExpanded && !_notifying && !_osdShowing)
         {
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
             Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, AnimDuration) { EasingFunction = ease });
@@ -189,7 +196,7 @@ public partial class NotchWindow : Window
         if (_suppressed) return; // a full-screen app is in front: no banner over it
         _notifyQueue.Enqueue(info);
         // While the notch is open it waits in the queue and is shown once the notch closes.
-        if (!_notifying && !ViewModel.IsExpanded) NextNotification();
+        if (!_notifying && !_osdShowing && !ViewModel.IsExpanded) NextNotification();
     }
 
     private void NextNotification()
@@ -217,6 +224,81 @@ public partial class NotchWindow : Window
         Notify.BeginAnimation(OpacityProperty, new DoubleAnimation(1, AnimDuration) { BeginTime = TimeSpan.FromMilliseconds(80) });
         _notifyTimer.Stop();
         _notifyTimer.Start();
+    }
+
+    /// <summary>
+    /// Volume keys: the collapsed pill widens into a strip with the level for 1.5 s after the last press. Not
+    /// while the notch is open (the strip would sit on top of it) or hidden over a full-screen app. A banner
+    /// that is showing steps aside and continues when the strip closes.
+    /// </summary>
+    public void ShowVolume(int level, bool muted)
+    {
+        if (ViewModel.IsExpanded || _suppressed) return;
+        OsdIcon.Text = GlassNotch.Core.Media.VolumeGlyph.For(level, muted);
+        OsdIcon.Foreground = (System.Windows.Media.Brush)FindResource(muted ? "DangerBrush" : "TextBrush");
+        OsdBar.Opacity = OsdValue.Opacity = muted ? 0.4 : 1;
+        OsdValue.Text = Math.Clamp(level, 0, 100).ToString();
+        OsdFill.BeginAnimation(WidthProperty, new DoubleAnimation(OsdBarWidth * Math.Clamp(level, 0, 100) / 100, TimeSpan.FromMilliseconds(120))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+
+        if (!_osdShowing)
+        {
+            _osdShowing = true;
+            if (_notifying)
+            {
+                _notifyPaused = true;
+                _notifyTimer.Stop();
+                Notify.BeginAnimation(OpacityProperty, null);
+                Notify.Opacity = 0;
+                Notify.Visibility = Visibility.Collapsed;
+            }
+            Topmost = false; Topmost = true;
+            AnimatePill(OsdWidth, OsdHeight, 16);
+            Mini.Visibility = Visibility.Collapsed;
+            Osd.Visibility = Visibility.Visible;
+            Osd.Opacity = 0;
+            Osd.BeginAnimation(OpacityProperty, new DoubleAnimation(1, AnimDuration) { BeginTime = TimeSpan.FromMilliseconds(60) });
+        }
+        _osdTimer.Stop();
+        _osdTimer.Start();
+    }
+
+    private void EndVolume(bool animateBack)
+    {
+        _osdTimer.Stop();
+        if (!_osdShowing) return;
+        _osdShowing = false;
+        Osd.BeginAnimation(OpacityProperty, null);
+        Osd.Opacity = 0;
+        Osd.Visibility = Visibility.Collapsed;
+        var paused = _notifyPaused;
+        _notifyPaused = false;
+        if (!animateBack) return;
+
+        if (paused && _notifying)
+        {
+            // The banner that stepped aside comes back and gets its full time again.
+            AnimatePill(NotifyWidth, NotifyHeight, 22);
+            Notify.Visibility = Visibility.Visible;
+            Notify.BeginAnimation(OpacityProperty, new DoubleAnimation(1, AnimDuration) { BeginTime = TimeSpan.FromMilliseconds(80) });
+            _notifyTimer.Start();
+        }
+        else if (_notifyQueue.Count > 0) NextNotification(); // arrived while the strip was showing
+        else
+        {
+            AnimatePill(CollapsedWidth, CollapsedHeight, Math.Ceiling(CollapsedHeight / 2));
+            Mini.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void AnimatePill(double width, double height, double cornerRadius)
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        Pill.BeginAnimation(WidthProperty, new DoubleAnimation(width, AnimDuration) { EasingFunction = ease });
+        Pill.BeginAnimation(HeightProperty, new DoubleAnimation(height, AnimDuration) { EasingFunction = ease });
+        SetCornerRadius(cornerRadius);
     }
 
     private void StopNotifications(bool animateBack, bool clearQueue = true)
@@ -263,6 +345,7 @@ public partial class NotchWindow : Window
         if (suppressed)
         {
             SetExpanded(false);
+            if (_osdShowing) EndVolume(animateBack: false);
             if (_notifying) StopNotifications(animateBack: false);
             _notifyQueue.Clear(); // full screen: Windows keeps them in the Action Center silently, so do we
             Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
@@ -336,6 +419,7 @@ public partial class NotchWindow : Window
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(expanded ? ExpandedHeight : CollapsedHeight, AnimDuration) { EasingFunction = ease });
         SetCornerRadius(expanded ? 26 : Math.Ceiling(CollapsedHeight / 2));
 
+        if (_osdShowing) EndVolume(animateBack: false);
         if (_notifying) StopNotifications(animateBack: false, clearQueue: false); // the rest is shown after the notch closes
 
         if (expanded)

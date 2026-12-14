@@ -11,5 +11,7 @@ public class AppSettings
     public double TaskbarIconSize { get; set; } = 32;
     public bool StartWithWindows { get; set; }
     public bool HideWindowsBanners { get; set; }
+    /// <summary>Volume keys show the level in the notch instead of the Windows indicator.</summary>
+    public bool VolumeOsd { get; set; } = true;
     public int ClipboardLimit { get; set; } = 200;
 }

@@ -58,6 +58,24 @@
                 </StackPanel>
             </Grid>
 
+            <!-- Volume strip: the collapsed pill widens to show the level while the volume keys are pressed -->
+            <Grid x:Name="Osd" Opacity="0" Visibility="Collapsed" Margin="16,0,18,0" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="OsdIcon" FontFamily="{StaticResource IconFont}" FontSize="15" Width="18"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="Ses" FontSize="13.5" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Grid x:Name="OsdBar" Width="110" Height="4" VerticalAlignment="Center">
+                        <Border Background="#33FFFFFF" CornerRadius="2" />
+                        <Border x:Name="OsdFill" Width="0" Background="{StaticResource TextBrush}" CornerRadius="2" HorizontalAlignment="Left" />
+                    </Grid>
+                    <!-- The level as a bare number; fixed width so the bar does not shift between 9 and 10 -->
+                    <TextBlock x:Name="OsdValue" Width="26" FontSize="12.5" TextAlignment="Right" Margin="6,0,0,0"
+                               Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+
             <!-- Expanded content: sized to the open pill and centred from code on a canvas, so the pill
                  animation only clips it; the tabs are never re-laid out on every frame -->
             <Canvas>

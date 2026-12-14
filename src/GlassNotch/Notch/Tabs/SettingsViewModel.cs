@@ -18,6 +18,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _startWithWindows;
     [ObservableProperty] private string? _startupError;
     [ObservableProperty] private bool _hideBanners;
+    [ObservableProperty] private bool _volumeOsd;
 
     [ObservableProperty] private double _clipboardLimit;
     [ObservableProperty] private int _clipboardCount;
@@ -52,6 +53,7 @@ public partial class SettingsViewModel : ObservableObject
         _loading = true;
         StartWithWindows = _startup.IsEnabled;
         HideBanners = _banners.IsActive;
+        VolumeOsd = _settings.VolumeOsd;
         StartupError = null;
         ClipboardLimit = SettingsRules.ClipboardLimit(_settings.ClipboardLimit);
         ClipboardCount = _clipboard.History.Items.Count(i => !i.Pinned);
@@ -77,6 +79,14 @@ public partial class SettingsViewModel : ObservableObject
         if (_loading) return;
         _banners.SetActive(value);
         _settings.HideWindowsBanners = value;
+        Save();
+    }
+
+    /// <summary>Read by the volume key hook on every press, so it takes effect at once.</summary>
+    partial void OnVolumeOsdChanged(bool value)
+    {
+        if (_loading) return;
+        _settings.VolumeOsd = value;
         Save();
     }
 
