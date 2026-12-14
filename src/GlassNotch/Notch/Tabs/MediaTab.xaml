@@ -69,6 +69,14 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Speaker button: red while the app is muted, so it is noticeable at a glance -->
+        <Style x:Key="MuteButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AppMuted}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <Grid Margin="6,4">
         <Grid.ColumnDefinitions>
@@ -155,9 +163,10 @@
                   Visibility="{Binding HasAppVolume, Converter={StaticResource BoolToVis}}">
                 <Slider x:Name="AppVolumeSlider" Style="{StaticResource ThinSlider}" Width="170"
                         VerticalAlignment="Center" Value="{Binding AppVolume, Mode=TwoWay}" />
-                <TextBlock Text="{Binding AppVolumeGlyph}" FontFamily="{StaticResource IconFont}" FontSize="11" IsHitTestVisible="False"
-                           Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" Opacity="0.7"
-                           HorizontalAlignment="Left" Margin="-19,0,0,0" />
+                <!-- Speaker: click to mute/unmute the app without moving its level -->
+                <Button Style="{StaticResource MuteButton}" Content="{Binding AppVolumeGlyph}" FontSize="14" Padding="4"
+                        Command="{Binding ToggleAppMuteCommand}" ToolTip="Sesi kapat / aç"
+                        VerticalAlignment="Center" HorizontalAlignment="Left" Margin="-30,0,0,0" />
             </Grid>
         </StackPanel>
     </Grid>

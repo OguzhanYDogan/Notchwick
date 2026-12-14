@@ -27,6 +27,8 @@ public partial class MediaViewModel : ObservableObject
     [ObservableProperty] private double _appVolume;
     /// <summary>False when the playing app has no audio session we can match (volume row hidden).</summary>
     [ObservableProperty] private bool _hasAppVolume;
+    /// <summary>The playing app is muted in the volume mixer (its level is kept).</summary>
+    [ObservableProperty] private bool _appMuted;
 
     public MediaViewModel(MediaService media, AppVolumeService appVolume)
     {
@@ -62,16 +64,30 @@ public partial class MediaViewModel : ObservableObject
         if (v == null) return;
         _readingVolume = true;
         AppVolume = Math.Round(v.Value * 100);
+        AppMuted = _appVolumeSvc.GetMute(_media.SourceAppId) ?? false;
         _readingVolume = false;
     }
 
     /// <summary>Speaker icon with one, two or three waves depending on the level.</summary>
-    public string AppVolumeGlyph => VolumeGlyph.For(AppVolume);
+    public string AppVolumeGlyph => VolumeGlyph.For(AppVolume, AppMuted);
+
+    partial void OnAppMutedChanged(bool value) => OnPropertyChanged(nameof(AppVolumeGlyph));
+
+    /// <summary>The speaker button: silences the app for a moment without moving its volume.</summary>
+    [RelayCommand]
+    private void ToggleAppMute()
+    {
+        AppMuted = !AppMuted;
+        _appVolumeSvc.SetMute(_media.SourceAppId, AppMuted);
+    }
 
     partial void OnAppVolumeChanged(double value)
     {
         OnPropertyChanged(nameof(AppVolumeGlyph));
-        if (!_readingVolume) _appVolumeSvc.Set(_media.SourceAppId, (float)(value / 100));
+        if (_readingVolume) return;
+        _appVolumeSvc.Set(_media.SourceAppId, (float)(value / 100));
+        // Moving the level means you want to hear it again.
+        if (AppMuted) ToggleAppMute();
     }
 
     [RelayCommand] private Task PlayPause() => _media.PlayPauseAsync();

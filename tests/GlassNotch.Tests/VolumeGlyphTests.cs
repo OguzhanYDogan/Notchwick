@@ -16,4 +16,14 @@ public class VolumeGlyphTests
     [InlineData(100, "")]
     public void Picks_wave_count_by_level(double percent, string glyph) =>
         Assert.Equal(glyph, VolumeGlyph.For(percent));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void Muted_shows_the_crossed_speaker_whatever_the_level(double percent)
+        => Assert.Equal("", VolumeGlyph.For(percent, muted: true));
+
+    [Fact]
+    public void Not_muted_keeps_the_waves() => Assert.Equal(VolumeGlyph.For(80), VolumeGlyph.For(80, muted: false));
 }
