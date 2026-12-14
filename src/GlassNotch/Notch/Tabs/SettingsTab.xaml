@@ -82,6 +82,10 @@
                           ToolTip="Bildirimler sağ alttaki Windows baloncuğu yerine yalnızca notch'ta görünür; bildirim merkezinde (Win+N) durmaya devam eder. GlassNotch kapanınca Windows baloncukları geri gelir.">
                     <TextBlock Text="Windows bildirim baloncuklarını gizle" FontSize="13" TextWrapping="Wrap" />
                 </CheckBox>
+                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding VolumeOsd}" Margin="0,8,0,0"
+                          ToolTip="Ses tuşlarına basınca Windows'un ses göstergesi yerine notch'ta bir şerit görünür. Kapalıyken ya da tam ekran bir uygulamadayken Windows'un kendi göstergesi çıkar.">
+                    <TextBlock Text="Ses göstergesini notch'ta göster" FontSize="13" TextWrapping="Wrap" />
+                </CheckBox>
 
                 <TextBlock Text="Kısayollar" Style="{StaticResource CardTitle}" Margin="0,14,0,6" />
                 <ItemsControl ItemsSource="{Binding HotkeyRows}" Focusable="False">

@@ -110,6 +110,7 @@ public partial class App : Application
             (int)Math.Round(audio.OutputVolume * 100), audio.OutputMuted, key);
         audio.OutputVolume = level / 100f;
         audio.OutputMuted = muted;
+        Notch?.ShowVolume(level, muted);
     }
 
     /// <summary>Read-only probes of every service; see <see cref="Diagnostics"/>.</summary>
