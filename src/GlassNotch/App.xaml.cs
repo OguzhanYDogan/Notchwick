@@ -44,7 +44,15 @@ public partial class App : Application
 
         Media = new MediaService();
         _mediaVm = new MediaViewModel(Media, new AppVolumeService());
-        Media.Changed += (state, cover) => { vm.IsPlaying = state.IsPlaying; vm.MiniCover = cover; };
+        // The playing indicator is left out while the player itself is the window in front.
+        MediaOnScreen = new MediaOnScreenService(Media);
+        MediaOnScreen.Changed += onScreen => vm.IsPlaying = Media.Current.IsPlaying && !onScreen;
+        Media.Changed += (state, cover) =>
+        {
+            MediaOnScreen.Refresh();
+            vm.IsPlaying = state.IsPlaying && !MediaOnScreen.IsOnScreen;
+            vm.MiniCover = cover;
+        };
         vm.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(NotchViewModel.IsExpanded)) OnExpandedChanged(vm.IsExpanded);
@@ -180,6 +188,7 @@ public partial class App : Application
     private SettingsViewModel? _settingsVm;
     public static SystemStatsService? Stats { get; private set; }
     public static MediaService? Media { get; private set; }
+    public static MediaOnScreenService? MediaOnScreen { get; private set; }
     public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
@@ -264,6 +273,7 @@ public partial class App : Application
         Hotkeys?.Dispose();
         VolumeKeys?.Dispose();
         Fullscreen?.Dispose();
+        MediaOnScreen?.Dispose();
         Banners?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _singleInstance?.Dispose();
