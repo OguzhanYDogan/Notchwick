@@ -1,0 +1,6 @@
+<Project>
+  <!-- No debug data in releases: it would carry the build machine's folder paths into the published files -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>
