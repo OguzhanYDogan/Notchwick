@@ -40,7 +40,12 @@ public partial class App : Application
         if (e.Args is ["--quit"])
         {
             var closed = false;
-            try { closed = QuitSignal.Send(); } catch (Exception ex) { Log.Error("quit.send", ex); }
+            try
+            {
+                closed = QuitSignal.Send();
+                if (closed) new BannerService().RecoverIfNeeded(); // left behind by a crash; may be the last chance before removal
+            }
+            catch (Exception ex) { Log.Error("quit.send", ex); }
             Shutdown(closed ? 0 : 1);
             return;
         }

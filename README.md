@@ -10,7 +10,7 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 ![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
 ![WPF](https://img.shields.io/badge/UI-WPF-0C54C2)
 ![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![Testler](https://img.shields.io/badge/testler-357%20ge%C3%A7iyor-2EA043)
+![Testler](https://img.shields.io/badge/testler-361%20ge%C3%A7iyor-2EA043)
 
 </div>
 
@@ -180,13 +180,15 @@ Testler:
 dotnet test tests/Notchwick.Tests
 ```
 
-Tek klasörden çalışan bir sürüm üretmek için:
+Kurulum dosyasını üretmek için ([Inno Setup 6](https://jrsoftware.org/isinfo.php) gerekir):
 
 ```powershell
-dotnet publish src/Notchwick -c Release -r win-x64 --self-contained false -o publish
+powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
-Kurulum gerekmez. Uygulama tek örnek olarak çalışır; ikinci kez açılırsa kendiliğinden kapanır.
+Sonuç `artifacts` klasörüne yazılır. .NET dahildir; kuran kişinin ayrıca bir şey yüklemesi gerekmez.
+
+Uygulama tek örnek olarak çalışır; ikinci kez açılırsa kendiliğinden kapanır.
 
 ### Bildirim izni
 
