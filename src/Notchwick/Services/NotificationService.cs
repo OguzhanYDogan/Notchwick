@@ -23,7 +23,7 @@ public sealed class NotificationService
     private readonly Dictionary<uint, NotificationInfo?> _known = new();
     private readonly Dictionary<string, BitmapImage?> _logos = new(); // per app, loaded once
     private UserNotificationListener? _listener;
-    private bool _busy;
+    private bool _busy, _clearing;
 
     /// <summary>Raised on the UI thread for each newly arrived toast, oldest first.</summary>
     public event Action<NotificationInfo>? Arrived;
@@ -60,22 +60,40 @@ public sealed class NotificationService
         if (_known.Remove(id)) Publish();
     }
 
-    /// <summary>Clears the whole Action Center.</summary>
-    public void ClearAll()
+    /// <summary>
+    /// Clears the whole Action Center, one toast at a time: ClearNotifications can fail as a whole with
+    /// "element not found" (0x80070490) and remove nothing. Each removal takes about 50 ms, so they run off the UI
+    /// thread; one that fails is listed again by the next poll.
+    /// </summary>
+    public async Task ClearAllAsync()
     {
-        try { _listener?.ClearNotifications(); }
-        catch (Exception e) { Log.Error("notifications.clear", e); return; }
-        _known.Clear();
-        Publish();
+        if (_clearing || _listener is not { } listener) return;
+        _clearing = true;
+        try
+        {
+            var ids = _known.Keys.ToList();
+            _known.Clear();
+            Publish();
+            await Task.Run(() =>
+            {
+                foreach (var id in ids)
+                {
+                    try { listener.RemoveNotification(id); }
+                    catch (Exception e) { Log.Error("notifications.clear", e); }
+                }
+            });
+        }
+        finally { _clearing = false; }
     }
 
     private async Task PollAsync()
     {
-        if (_busy || _listener == null) return;
+        if (_busy || _clearing || _listener == null) return;
         _busy = true;
         try
         {
             var list = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
+            if (_clearing) return; // cleared while reading: this list is out of date
             var (added, removed) = NotificationSync.Diff(_known.Keys, list.Select(n => n.Id));
             var fresh = _tracker.Update(list.Select(n => n.Id)).ToHashSet();
             if (added.Count == 0 && removed.Count == 0) return;
