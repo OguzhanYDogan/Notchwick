@@ -23,6 +23,12 @@ Sonra ele alınacak fikirler ve notlar. Her madde, başlanmadan önce ayrıca ta
 
 - Giriş ve çıkış bölümlerinde görsel iyileştirme (ayrıntıları beyin fırtınasında belirlenecek).
 
+## Toplantı göstergesi
+
+- Açık notch'ta sessize alma ve toplantıdan çıkma düğmeleri.
+- Mikrofon durumunun Teams dışındaki uygulamalarda (Zoom, Discord, Slack, tarayıcı) gösterilmesi.
+- Toplantı adını göstermek.
+
 ## README
 
 - Bildirimler ve Medya sekmelerinin ekran görüntüleri (bildirim merkezi temizlenip örnek bildirimler

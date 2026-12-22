@@ -44,14 +44,14 @@ public partial class App : Application
 
         Media = new MediaService();
         _mediaVm = new MediaViewModel(Media, new AppVolumeService());
-        // The playing indicator is left out while the player itself is the window in front.
+        // The collapsed pill shows a call before music, and neither while its own window is in front.
         MediaOnScreen = new MediaOnScreenService(Media);
-        MediaOnScreen.Changed += onScreen => vm.IsPlaying = Media.Current.IsPlaying && !onScreen;
+        MediaOnScreen.Changed += () => UpdateMiniMode(vm);
         Media.Changed += (state, cover) =>
         {
-            MediaOnScreen.Refresh();
-            vm.IsPlaying = state.IsPlaying && !MediaOnScreen.IsOnScreen;
             vm.MiniCover = cover;
+            MediaOnScreen.Refresh(); // raises Changed only when something changed: update anyway
+            UpdateMiniMode(vm);
         };
         vm.PropertyChanged += (_, args) =>
         {
@@ -79,6 +79,17 @@ public partial class App : Application
             vm.IsMicMuted = Audio.MicMuted;
         }
         catch (Exception ex) { Log.Error("audio.init", ex); }
+
+        // Calls: a meeting app with an open microphone (see MeetingService).
+        try
+        {
+            TeamsMic = new TeamsMicService();
+            TeamsMic.Changed += () => vm.IsMeetingMuted = TeamsMic.IsMuted;
+            Meetings = new MeetingService();
+            Meetings.Changed += () => OnMeetingChanged(vm);
+            OnMeetingChanged(vm); // a call already going on at start-up
+        }
+        catch (Exception ex) { Log.Error("meeting.init", ex); }
 
         Stats = new SystemStatsService();
         _systemVm = new SystemViewModel(Stats);
@@ -119,6 +130,59 @@ public partial class App : Application
         audio.OutputVolume = level / 100f;
         audio.OutputMuted = muted;
         Notch?.ShowVolume(level, muted);
+    }
+
+    // ---- collapsed pill: music or call ----
+
+    private readonly System.Windows.Threading.DispatcherTimer _meetingTick = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private double _mine, _theirs;
+
+    private void OnMeetingChanged(NotchViewModel vm)
+    {
+        var call = Meetings?.Current;
+        vm.MeetingIcon = call?.Icon;
+        TeamsMic?.Reset();
+        if (MediaOnScreen != null)
+        {
+            MediaOnScreen.MeetingProcess = call?.ProcessName;
+            MediaOnScreen.Refresh();
+        }
+        UpdateMiniMode(vm);
+    }
+
+    private void UpdateMiniMode(NotchViewModel vm)
+    {
+        vm.MiniMode = GlassNotch.Core.Meetings.MiniMode.Resolve(
+            Meetings?.Current != null, MediaOnScreen?.IsMeetingOnScreen == true,
+            Media?.Current.IsPlaying == true, MediaOnScreen?.IsOnScreen == true);
+
+        // Sound levels and the mute button are read only while the call is on view in the pill.
+        if (vm.MiniMode == GlassNotch.Core.Meetings.MiniContent.Meeting)
+        {
+            if (Meetings?.Current is { } call && GlassNotch.Core.Meetings.MeetingApps.IsTeams(call.ProcessName))
+                TeamsMic?.Start(call.ProcessName);
+            if (_meetingTick.IsEnabled) return;
+            _mine = _theirs = 0;
+            _meetingTick.Tick -= OnMeetingTick;
+            _meetingTick.Tick += OnMeetingTick;
+            OnMeetingTick(null, EventArgs.Empty);
+            _meetingTick.Start();
+        }
+        else
+        {
+            _meetingTick.Stop();
+            TeamsMic?.Stop();
+        }
+    }
+
+    private void OnMeetingTick(object? sender, EventArgs e)
+    {
+        if (Meetings?.Current is not { } call) { _meetingTick.Stop(); return; }
+        var (mine, theirs) = Meetings.ReadLevels();
+        if (TeamsMic?.IsMuted == true) mine = 0; // Teams still hears you, the others do not
+        _mine = GlassNotch.Core.Meetings.WaveLevel.Next(_mine, GlassNotch.Core.Meetings.WaveLevel.FromPeak(mine));
+        _theirs = GlassNotch.Core.Meetings.WaveLevel.Next(_theirs, GlassNotch.Core.Meetings.WaveLevel.FromPeak(theirs));
+        Notch?.SetMeeting(GlassNotch.Core.Media.MediaProgress.Format(DateTime.UtcNow - call.StartedUtc), _mine, _theirs);
     }
 
     /// <summary>Read-only probes of every service; see <see cref="Diagnostics"/>.</summary>
@@ -192,6 +256,8 @@ public partial class App : Application
     public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
+    public static MeetingService? Meetings { get; private set; }
+    public static TeamsMicService? TeamsMic { get; private set; }
     public static HotkeyService? Hotkeys { get; private set; }
     public static VolumeKeyHook? VolumeKeys { get; private set; }
     public static FullscreenService? Fullscreen { get; private set; }
@@ -270,6 +336,8 @@ public partial class App : Application
     {
         Clipboard?.Dispose();
         Audio?.Dispose();
+        TeamsMic?.Dispose();
+        Meetings?.Dispose();
         Hotkeys?.Dispose();
         VolumeKeys?.Dispose();
         Fullscreen?.Dispose();

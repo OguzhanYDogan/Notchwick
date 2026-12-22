@@ -12,8 +12,8 @@ public partial class NotchWindow : Window
 {
     public const double CollapsedWidth = 200, IdleHeight = 13, PlayingHeight = 26;
 
-    /// <summary>Collapsed height: a thin strip when idle, taller while media plays (room for cover + wave).</summary>
-    private double CollapsedHeight => ViewModel.IsPlaying ? PlayingHeight : IdleHeight;
+    /// <summary>Collapsed height: a thin strip when idle, taller with music or a call (room for icon + wave).</summary>
+    private double CollapsedHeight => ViewModel.MiniMode != GlassNotch.Core.Meetings.MiniContent.None ? PlayingHeight : IdleHeight;
     public const double ExpandedWidth = 560, ExpandedHeight = 264;
     private static readonly TimeSpan OpenDelay = TimeSpan.FromMilliseconds(150);
     private static readonly Duration AnimDuration = new(TimeSpan.FromMilliseconds(250));
@@ -69,7 +69,7 @@ public partial class NotchWindow : Window
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(NotchViewModel.SelectedTab)) ShowTab(vm.SelectedTab);
-            if (e.PropertyName is nameof(NotchViewModel.IsPlaying) or nameof(NotchViewModel.IsMicMuted)
+            if (e.PropertyName is nameof(NotchViewModel.MiniMode) or nameof(NotchViewModel.IsMicMuted) or nameof(NotchViewModel.MeetingIcon) or nameof(NotchViewModel.IsMeetingMuted)
                 or nameof(NotchViewModel.MiniCover)) UpdateMini();
         };
         SourceInitialized += (_, _) =>
@@ -83,6 +83,7 @@ public partial class NotchWindow : Window
         _notifyTimer.Tick += (_, _) => NextNotification();
         _osdTimer.Tick += (_, _) => EndVolume(animateBack: true);
         ShowTab(vm.SelectedTab);
+        UpdateMini(); // a call or music may already be going on at start-up
         // The content keeps its open size and stays centred under the growing pill: only its position changes per frame.
         Expanded.Width = ExpandedWidth - Expanded.Margin.Left - Expanded.Margin.Right;
         Expanded.Height = ExpandedHeight - Expanded.Margin.Top - Expanded.Margin.Bottom;
@@ -160,11 +161,20 @@ public partial class NotchWindow : Window
 
     private void UpdateMini()
     {
-        var playing = ViewModel.IsPlaying;
+        var playing = ViewModel.MiniMode == GlassNotch.Core.Meetings.MiniContent.Media;
+        var meeting = ViewModel.MiniMode == GlassNotch.Core.Meetings.MiniContent.Meeting;
+        MeetingInfo.Visibility = MeetingWave.Visibility = meeting ? Visibility.Visible : Visibility.Collapsed;
+        MeetingIconBrush.ImageSource = ViewModel.MeetingIcon;
+        MeetingFallback.Visibility = ViewModel.MeetingIcon == null ? Visibility.Visible : Visibility.Collapsed;
         MiniCoverBrush.ImageSource = ViewModel.MiniCover;
         MiniCover.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
         MiniWave.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
         MiniMic.Visibility = ViewModel.IsMicMuted ? Visibility.Visible : Visibility.Collapsed;
+
+        var muted = ViewModel.IsMeetingMuted;
+        MeetingMic.Visibility = meeting && muted != null ? Visibility.Visible : Visibility.Collapsed;
+        MeetingMic.Text = muted == true ? "\uF781" : "\uE720";
+        MeetingMic.Foreground = (System.Windows.Media.Brush)FindResource(muted == true ? "DangerBrush" : "SubTextBrush");
 
         var i = 0;
         foreach (System.Windows.Shapes.Rectangle bar in MiniWave.Children)
@@ -188,6 +198,39 @@ public partial class NotchWindow : Window
         }
     }
 
+
+    // Call wave: each bar a share of the level, so it reads as a wave rather than one block.
+    private static readonly double[] MeetingBarShape = [0.6, 1, 0.8, 0.5];
+    private static readonly System.Windows.Media.Brush MineBrush = Frozen(0xFF, 0x9F, 0x0A), TheirsBrush = Frozen(0x30, 0xD1, 0x58);
+    private bool _mineSpeaking;
+
+    private static System.Windows.Media.Brush Frozen(byte r, byte g, byte b)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>
+    /// One step of the call view (about ten a second): the elapsed time and the two smoothed levels (0–1). The
+    /// louder side colours the wave; in silence it keeps the last colour so it does not flicker.
+    /// </summary>
+    public void SetMeeting(string elapsed, double mine, double theirs)
+    {
+        MeetingTime.Text = elapsed;
+        if (mine > 0 || theirs > 0) _mineSpeaking = mine > theirs;
+        var level = Math.Max(mine, theirs);
+        var brush = _mineSpeaking ? MineBrush : TheirsBrush;
+        var step = TimeSpan.FromMilliseconds(110);
+        var i = 0;
+        foreach (System.Windows.Shapes.Rectangle bar in MeetingWave.Children)
+        {
+            bar.Fill = brush;
+            var target = 0.2 + 0.8 * level * MeetingBarShape[i++];
+            ((System.Windows.Media.ScaleTransform)bar.RenderTransform)
+                .BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, new DoubleAnimation(target, step));
+        }
+    }
     private void SetCornerRadius(double r) => Pill.CornerRadius = new CornerRadius(0, 0, r, r);
 
     /// <summary>Widens the collapsed pill to show a toast for a few seconds; queued if one is showing.</summary>
