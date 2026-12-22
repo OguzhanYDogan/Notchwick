@@ -9,19 +9,19 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Border Background="{StaticResource TileBrush}" CornerRadius="10" Padding="10,0" Height="32">
+        <Border Background="{DynamicResource TileBrush}" CornerRadius="10" Padding="10,0" Height="32">
             <Grid>
                 <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                           Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
+                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" />
                 <TextBox x:Name="SearchBox" Margin="22,0,90,0" Background="Transparent" BorderThickness="0"
-                         Foreground="{StaticResource TextBrush}" CaretBrush="{StaticResource TextBrush}"
+                         Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
                          VerticalAlignment="Center" FontSize="13"
                          Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="Panoda ara" Margin="24,0,0,0" IsHitTestVisible="False" FontSize="13"
-                           Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"
                            x:Name="Placeholder" />
                 <TextBlock Text="{Binding Status}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                           Foreground="{StaticResource AccentBrush}" FontSize="12" />
+                           Foreground="{DynamicResource AccentBrush}" FontSize="12" />
             </Grid>
         </Border>
         <!-- Virtualized: only the rows on screen exist, so opening the notch never lays out the whole history -->
@@ -42,7 +42,7 @@
             </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border x:Name="Row" Background="{StaticResource TileBrush}" CornerRadius="10" Margin="0,0,4,6"
+                        <Border x:Name="Row" Background="{DynamicResource TileBrush}" CornerRadius="10" Margin="0,0,4,6"
                                 Padding="10,8" Cursor="Hand" Tag="{Binding}" MouseLeftButtonUp="Row_Click">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -54,7 +54,7 @@
                                                TextTrimming="CharacterEllipsis" />
                                     <Image Source="{Binding Thumbnail}" Height="64" HorizontalAlignment="Left"
                                            Visibility="{Binding IsImage, Converter={StaticResource BoolToVis}}" />
-                                    <TextBlock x:Name="WhenText" Text="{Binding When}" FontSize="11" Foreground="{StaticResource SubTextBrush}" Margin="0,3,0,0" />
+                                    <TextBlock x:Name="WhenText" Text="{Binding When}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" Margin="0,3,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
                                     <Button x:Name="PinButton" Style="{StaticResource IconButton}" Content="{Binding PinGlyph}" Padding="6" ToolTip="Sabitle"
@@ -68,28 +68,28 @@
                         </Border>
                         <DataTemplate.Triggers>
                             <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="{StaticResource TileHoverBrush}" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource TileHoverBrush}" />
                             </Trigger>
-                            <!-- Pinned rows: white card with dark content so they stand apart -->
+                            <!-- Pinned rows: inverted card so they stand apart -->
                             <DataTrigger Binding="{Binding IsPinned}" Value="{StaticResource True}">
-                                <Setter TargetName="Row" Property="Background" Value="#FFF2F2F2" />
-                                <Setter TargetName="DisplayText" Property="Foreground" Value="#FF141414" />
-                                <Setter TargetName="WhenText" Property="Foreground" Value="#99141414" />
-                                <Setter TargetName="PinButton" Property="Foreground" Value="#FF141414" />
-                                <Setter TargetName="RemoveButton" Property="Foreground" Value="#FF141414" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource FillBrush}" />
+                                <Setter TargetName="DisplayText" Property="Foreground" Value="{DynamicResource OnFillBrush}" />
+                                <Setter TargetName="WhenText" Property="Foreground" Value="{DynamicResource OnFillSubBrush}" />
+                                <Setter TargetName="PinButton" Property="Foreground" Value="{DynamicResource OnFillBrush}" />
+                                <Setter TargetName="RemoveButton" Property="Foreground" Value="{DynamicResource OnFillBrush}" />
                             </DataTrigger>
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
                                     <Condition Binding="{Binding IsPinned}" Value="{StaticResource True}" />
                                     <Condition Binding="{Binding IsMouseOver, ElementName=Row}" Value="{StaticResource True}" />
                                 </MultiDataTrigger.Conditions>
-                                <Setter TargetName="Row" Property="Background" Value="#FFFFFFFF" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource BrightBrush}" />
                             </MultiDataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Grid.Row="1" Text="Henüz kopyalanan bir şey yok" HorizontalAlignment="Center" VerticalAlignment="Center"
-                   Foreground="{StaticResource SubTextBrush}" x:Name="EmptyText" />
+                   Foreground="{DynamicResource SubTextBrush}" x:Name="EmptyText" />
     </Grid>
 </UserControl>

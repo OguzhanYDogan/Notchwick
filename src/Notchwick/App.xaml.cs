@@ -47,6 +47,7 @@ public partial class App : Application
         startup.MigrateLegacy();
         SettingsStore = new SettingsStore(Path.Combine(Log.Folder, "settings.json"));
         Settings = SettingsStore.Load();
+        ThemeService.Apply(Settings.Theme); // before any window: they all take their colours from it
         var vm = new NotchViewModel();
 
         Media = new MediaService();
@@ -309,7 +310,6 @@ public partial class App : Application
             Text = tab.ToString(),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = (System.Windows.Media.Brush)FindResource("SubTextBrush"),
         };
 
     private void CreateTray()

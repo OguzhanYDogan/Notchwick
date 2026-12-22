@@ -1,5 +1,4 @@
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace Notchwick.Notch.Tabs;
 
@@ -19,9 +18,7 @@ public partial class AudioTab : UserControl
     /// <summary>Muted toggles turn red so the state is obvious at a glance.</summary>
     private void Apply(AudioViewModel vm)
     {
-        var danger = (Brush)FindResource("DangerBrush");
-        var text = (Brush)FindResource("TextBrush");
-        OutMute.Foreground = vm.OutputMuted ? danger : text;
-        MicMute.Foreground = vm.MicMuted ? danger : text;
+        OutMute.SetResourceReference(ForegroundProperty, vm.OutputMuted ? "DangerBrush" : "TextBrush");
+        MicMute.SetResourceReference(ForegroundProperty, vm.MicMuted ? "DangerBrush" : "TextBrush");
     }
 }

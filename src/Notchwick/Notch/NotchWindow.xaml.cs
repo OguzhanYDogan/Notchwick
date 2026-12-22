@@ -152,7 +152,6 @@ public partial class NotchWindow : Window
                 Text = Tabs.First(t => t.Tab == tab).Tip,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Foreground = (System.Windows.Media.Brush)FindResource("SubTextBrush"),
             };
             _tabViews[tab] = view;
         }
@@ -174,7 +173,7 @@ public partial class NotchWindow : Window
         var muted = ViewModel.IsMeetingMuted;
         MeetingMic.Visibility = meeting && muted != null ? Visibility.Visible : Visibility.Collapsed;
         MeetingMic.Text = muted == true ? "\uF781" : "\uE720";
-        MeetingMic.Foreground = (System.Windows.Media.Brush)FindResource(muted == true ? "DangerBrush" : "SubTextBrush");
+        MeetingMic.SetResourceReference(TextBlock.ForegroundProperty, muted == true ? "DangerBrush" : "SubTextBrush");
 
         var i = 0;
         foreach (System.Windows.Shapes.Rectangle bar in MiniWave.Children)
@@ -201,15 +200,7 @@ public partial class NotchWindow : Window
 
     // Call wave: each bar a share of the level, so it reads as a wave rather than one block.
     private static readonly double[] MeetingBarShape = [0.6, 1, 0.8, 0.5];
-    private static readonly System.Windows.Media.Brush MineBrush = Frozen(0xFF, 0x9F, 0x0A), TheirsBrush = Frozen(0x30, 0xD1, 0x58);
     private bool _mineSpeaking;
-
-    private static System.Windows.Media.Brush Frozen(byte r, byte g, byte b)
-    {
-        var brush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
 
     /// <summary>
     /// One step of the call view (about ten a second): the elapsed time and the two smoothed levels (0–1). The
@@ -220,7 +211,7 @@ public partial class NotchWindow : Window
         MeetingTime.Text = elapsed;
         if (mine > 0 || theirs > 0) _mineSpeaking = mine > theirs;
         var level = Math.Max(mine, theirs);
-        var brush = _mineSpeaking ? MineBrush : TheirsBrush;
+        var brush = (System.Windows.Media.Brush)FindResource(_mineSpeaking ? "MineBrush" : "TheirsBrush");
         var step = TimeSpan.FromMilliseconds(110);
         var i = 0;
         foreach (System.Windows.Shapes.Rectangle bar in MeetingWave.Children)
@@ -278,7 +269,7 @@ public partial class NotchWindow : Window
     {
         if (ViewModel.IsExpanded || _suppressed) return;
         OsdIcon.Text = Notchwick.Core.Media.VolumeGlyph.For(level, muted);
-        OsdIcon.Foreground = (System.Windows.Media.Brush)FindResource(muted ? "DangerBrush" : "TextBrush");
+        OsdIcon.SetResourceReference(TextBlock.ForegroundProperty, muted ? "DangerBrush" : "TextBrush");
         OsdBar.Opacity = OsdValue.Opacity = muted ? 0.4 : 1;
         OsdValue.Text = Math.Clamp(level, 0, 100).ToString();
         OsdFill.BeginAnimation(WidthProperty, new DoubleAnimation(OsdBarWidth * Math.Clamp(level, 0, 100) / 100, TimeSpan.FromMilliseconds(120))

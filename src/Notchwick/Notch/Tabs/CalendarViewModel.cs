@@ -141,7 +141,7 @@ public partial class CalendarViewModel : ObservableObject
 
     private Brush BrushFor(string? key, byte alpha = 0xFF)
     {
-        var c = EventColors.Hex(key) is { } hex ? (Color)ColorConverter.ConvertFromString(hex) : _accent;
+        var c = EventColors.Hex(key) is { } hex ? ThemeService.Visible(ThemeService.ToColor(hex)) : _accent;
         var brush = new SolidColorBrush(Color.FromArgb(alpha, c.R, c.G, c.B));
         brush.Freeze();
         return brush;

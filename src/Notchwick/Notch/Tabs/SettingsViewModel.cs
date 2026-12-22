@@ -1,6 +1,8 @@
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Notchwick.Core.Settings;
+using Notchwick.Core.Themes;
 using Notchwick.Services;
 
 namespace Notchwick.Notch.Tabs;
@@ -32,6 +34,19 @@ public partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<HotkeyRow> HotkeyRows { get; }
 
+    /// <summary>One theme in the picker: its own background and text colours, whatever theme is on.</summary>
+    public sealed partial class ThemeOption(ThemePalette palette) : ObservableObject
+    {
+        public string Key => palette.Key;
+        public string Name => palette.Name;
+        public Brush Background { get; } = new SolidColorBrush(ThemeService.ToColor(palette.Background));
+        public Brush Text { get; } = new SolidColorBrush(ThemeService.ToColor(palette.Text));
+        [ObservableProperty] private bool _isSelected;
+    }
+
+    public IReadOnlyList<ThemeOption> Themes { get; } = ThemeCatalog.All.Select(t => new ThemeOption(t)).ToList();
+    [ObservableProperty] private string _themeName = "";
+
     public SettingsViewModel(AppSettings settings, SettingsStore store, StartupService startup, ClipboardService clipboard,
         HotkeyService? hotkeys, BannerService banners)
     {
@@ -51,6 +66,7 @@ public partial class SettingsViewModel : ObservableObject
     public void Refresh()
     {
         _loading = true;
+        ShowTheme();
         StartWithWindows = _startup.IsEnabled;
         HideBanners = _banners.IsActive;
         VolumeOsd = _settings.VolumeOsd;
@@ -88,6 +104,22 @@ public partial class SettingsViewModel : ObservableObject
         if (_loading) return;
         _settings.VolumeOsd = value;
         Save();
+    }
+
+    [RelayCommand]
+    private void PickTheme(ThemeOption option)
+    {
+        if (option.Key == ThemeService.Current.Key) return;
+        ThemeService.Apply(option.Key);
+        _settings.Theme = option.Key;
+        ShowTheme();
+        Save();
+    }
+
+    private void ShowTheme()
+    {
+        foreach (var t in Themes) t.IsSelected = t.Key == ThemeService.Current.Key;
+        ThemeName = ThemeService.Current.Name;
     }
 
     partial void OnClipboardLimitChanged(double value)

@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Notchwick.Core.Calendar;
+using Notchwick.Core.Themes;
 using Notchwick.Services;
 
 namespace Notchwick.Notch.Tabs;
@@ -50,7 +51,14 @@ public partial class CalendarTab : UserControl
     /// <summary>Windows accent colour (re-read each time the tab is shown, in case it was changed).</summary>
     private void ApplyAccent()
     {
-        var accent = AccentColor.Read(((SolidColorBrush)Application.Current.FindResource("AccentBrush")).Color);
+        var theme = ThemeService.Current;
+        var accent = ThemeService.Visible(AccentColor.Read(ThemeService.ToColor(theme.Accent), theme.IsLight));
+        var hex = ThemeService.ToHex(accent);
+        // Today's number sits on the accent: dark as long as it reads well there, otherwise white.
+        const string dark = "#141414", light = "#FFFFFF";
+        var onAccent = Contrast.Ratio(dark, hex) >= 4.5 || Contrast.Ratio(dark, hex) >= Contrast.Ratio(light, hex) ? dark : light;
+        Resources["CalOnAccent"] = new SolidColorBrush(ThemeService.ToColor(onAccent));
+        Resources["CalTodayDot"] = new SolidColorBrush(ThemeService.ToColor(theme.IsLight ? onAccent : theme.Text));
         Resources["CalAccent"] = new SolidColorBrush(accent);
         Resources["CalAccentSoft"] = new SolidColorBrush(Color.FromArgb(0x38, accent.R, accent.G, accent.B));
         _vm.SetAccent(accent);
@@ -189,14 +197,18 @@ public partial class CalendarTab : UserControl
 
     // ---- big day number ----
 
-    private TextBlock NumberText(int day) => new()
+    private TextBlock NumberText(int day)
     {
-        Text = day.ToString(),
-        Height = NumberHeight,
-        FontSize = 56,
-        FontWeight = FontWeights.Light,
-        Foreground = (Brush)Application.Current.FindResource("TextBrush"),
-    };
+        var number = new TextBlock
+        {
+            Text = day.ToString(),
+            Height = NumberHeight,
+            FontSize = 56,
+            FontWeight = FontWeights.Light,
+        };
+        number.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        return number;
+    }
 
     private void ShowNumber(int day)
     {

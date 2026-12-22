@@ -4,14 +4,14 @@
         Title="Notchwick" Width="560" Height="264"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False"
-        FontFamily="{StaticResource UiFont}" Foreground="{StaticResource TextBrush}">
+        FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource TextBrush}">
     <Border x:Name="Pill" Width="200" Height="13" VerticalAlignment="Top" HorizontalAlignment="Center"
-            Background="{StaticResource BgBrush}" CornerRadius="0,0,7,7" ClipToBounds="True">
+            Background="{DynamicResource BgBrush}" CornerRadius="0,0,7,7" ClipToBounds="True">
         <Grid>
             <!-- Collapsed indicators -->
             <Grid x:Name="Mini" Margin="12,0">
                 <Border x:Name="MiniCover" Width="16" Height="16" CornerRadius="4" HorizontalAlignment="Left"
-                        VerticalAlignment="Center" Background="{StaticResource TileBrush}" Visibility="Collapsed">
+                        VerticalAlignment="Center" Background="{DynamicResource TileBrush}" Visibility="Collapsed">
                     <Border CornerRadius="4">
                         <Border.Background>
                             <ImageBrush x:Name="MiniCoverBrush" Stretch="UniformToFill" />
@@ -22,7 +22,7 @@
                 <StackPanel x:Name="MeetingInfo" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
                             Visibility="Collapsed">
                     <Grid Width="16" Height="16">
-                        <TextBlock x:Name="MeetingFallback" Text="&#xE717;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="#FF30D158"
+                        <TextBlock x:Name="MeetingFallback" Text="&#xE717;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource TheirsBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <Border CornerRadius="4">
                             <Border.Background>
@@ -47,14 +47,14 @@
                     </StackPanel>
                     <StackPanel x:Name="MiniWave" Orientation="Horizontal" Height="11" VerticalAlignment="Center"
                                 Visibility="Collapsed" Margin="0,0,8,0">
-                        <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource AccentBrush}"
+                        <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"
                                    RenderTransformOrigin="0.5,0.5" Margin="0,0,2,0"><Rectangle.RenderTransform><ScaleTransform ScaleY="0.4" /></Rectangle.RenderTransform></Rectangle>
-                        <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource AccentBrush}"
+                        <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"
                                    RenderTransformOrigin="0.5,0.5" Margin="0,0,2,0"><Rectangle.RenderTransform><ScaleTransform ScaleY="0.8" /></Rectangle.RenderTransform></Rectangle>
-                        <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Fill="{StaticResource AccentBrush}"
+                        <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"
                                    RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><ScaleTransform ScaleY="0.5" /></Rectangle.RenderTransform></Rectangle>
                     </StackPanel>
-                    <Ellipse x:Name="MiniMic" Width="7" Height="7" Fill="{StaticResource DangerBrush}"
+                    <Ellipse x:Name="MiniMic" Width="7" Height="7" Fill="{DynamicResource DangerBrush}"
                              VerticalAlignment="Center" Visibility="Collapsed" />
                 </StackPanel>
             </Grid>
@@ -65,10 +65,10 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="36" Height="36" CornerRadius="9" Background="{StaticResource TileBrush}" VerticalAlignment="Center">
+                <Border Width="36" Height="36" CornerRadius="9" Background="{DynamicResource TileBrush}" VerticalAlignment="Center">
                     <Grid>
                         <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="16"
-                                   Foreground="{StaticResource SubTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <Border CornerRadius="9">
                             <Border.Background>
                                 <ImageBrush x:Name="NotifyIcon" Stretch="Uniform" />
@@ -77,9 +77,9 @@
                     </Grid>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="NotifyApp" FontSize="11" Foreground="{StaticResource SubTextBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="NotifyApp" FontSize="11" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="NotifyTitle" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
-                    <TextBlock x:Name="NotifyBody" FontSize="12" Foreground="{StaticResource SubTextBrush}"
+                    <TextBlock x:Name="NotifyBody" FontSize="12" Foreground="{DynamicResource SubTextBrush}"
                                TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                 </StackPanel>
             </Grid>
@@ -93,12 +93,12 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Grid x:Name="OsdBar" Width="110" Height="4" VerticalAlignment="Center">
-                        <Border Background="#33FFFFFF" CornerRadius="2" />
-                        <Border x:Name="OsdFill" Width="0" Background="{StaticResource TextBrush}" CornerRadius="2" HorizontalAlignment="Left" />
+                        <Border Background="{DynamicResource Overlay33Brush}" CornerRadius="2" />
+                        <Border x:Name="OsdFill" Width="0" Background="{DynamicResource TextBrush}" CornerRadius="2" HorizontalAlignment="Left" />
                     </Grid>
                     <!-- The level as a bare number; fixed width so the bar does not shift between 9 and 10 -->
                     <TextBlock x:Name="OsdValue" Width="26" FontSize="12.5" TextAlignment="Right" Margin="6,0,0,0"
-                               Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
+                               Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
 
@@ -116,16 +116,8 @@
             </Canvas>
 
             <!-- Glass rim: thin light edge around the pill in every state (collapsed, open, notification, drop) -->
-            <Border x:Name="Glow" IsHitTestVisible="False" BorderThickness="1,0,1,1"
-                    CornerRadius="{Binding CornerRadius, ElementName=Pill}">
-                <Border.BorderBrush>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#00FFFFFF" Offset="0" />
-                        <GradientStop Color="#33FFFFFF" Offset="0.55" />
-                        <GradientStop Color="#80FFFFFF" Offset="1" />
-                    </LinearGradientBrush>
-                </Border.BorderBrush>
-            </Border>
+            <Border x:Name="Glow" IsHitTestVisible="False" BorderThickness="1,0,1,1" BorderBrush="{DynamicResource RimBrush}"
+                    CornerRadius="{Binding CornerRadius, ElementName=Pill}" />
         </Grid>
     </Border>
 </Window>
