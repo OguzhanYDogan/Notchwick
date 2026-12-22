@@ -13,13 +13,13 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Background="Transparent" Height="14">
-                            <Border Height="3" CornerRadius="1.5" Background="#33FFFFFF" VerticalAlignment="Center" />
+                            <Border Height="3" CornerRadius="1.5" Background="{DynamicResource Overlay33Brush}" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Focusable="False" IsHitTestVisible="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="3" CornerRadius="1.5" Background="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                                                <Border Height="3" CornerRadius="1.5" Background="{DynamicResource TextBrush}" VerticalAlignment="Center" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -38,7 +38,7 @@
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
                                                 <!-- Zero-width thumb so the fill reaches the very end at 100; the dot overhangs it -->
-                                                <Ellipse Width="9" Height="9" Fill="#E6FFFFFF" Margin="-5,0" />
+                                                <Ellipse Width="9" Height="9" Fill="{DynamicResource KnobBrush}" Margin="-5,0" />
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -59,13 +59,13 @@
         <Style x:Key="MuteButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding AppMuted}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
         <!-- Previous / play-pause / next: no hover box; on hover the glyph grows a little and turns bright white -->
         <Style x:Key="MediaButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}" />
             <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
@@ -80,7 +80,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="White" />
+                                <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="{DynamicResource BrightBrush}" />
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
@@ -149,13 +149,13 @@
                     <Ellipse Width="72" Height="72" Stroke="#0BFFFFFF" StrokeThickness="1" />
                     <Ellipse Width="62" Height="62" Stroke="#0BFFFFFF" StrokeThickness="1" />
                     <!-- Label: the cover, round -->
-                    <Ellipse Width="48" Height="48" Fill="{StaticResource TileBrush}" />
+                    <Ellipse Width="48" Height="48" Fill="{DynamicResource TileBrush}" />
                     <Ellipse Width="48" Height="48">
                         <Ellipse.Fill>
                             <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
                         </Ellipse.Fill>
                     </Ellipse>
-                    <Ellipse Width="4.4" Height="4.4" Fill="{StaticResource BgBrush}" />
+                    <Ellipse Width="4.4" Height="4.4" Fill="{DynamicResource BgBrush}" />
                 </Grid>
                 <!-- Sheen: the light stays put while the record turns under it -->
                 <Path Data="M 22,40 A 62,62 0 0 1 60,14" Stroke="#1AFFFFFF" StrokeThickness="6"
@@ -178,22 +178,22 @@
         </Grid>
         <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
             <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="{Binding Artist}" FontSize="14" Foreground="{StaticResource SubTextBrush}"
+            <TextBlock Text="{Binding Artist}" FontSize="14" Foreground="{DynamicResource SubTextBrush}"
                        TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
             <StackPanel Visibility="{Binding HasSession, Converter={StaticResource BoolToVis}}">
                 <!-- Drag (or click) to jump in the track; the dot shows on hover, like the volume bar -->
                 <Slider x:Name="SeekBar" Style="{StaticResource ThinSlider}" Maximum="1" Margin="0,13,0,-1"
                         Value="{Binding Progress, Mode=OneWay}" IsEnabled="{Binding CanSeek}" />
                 <Grid>
-                    <TextBlock Text="{Binding PositionText}" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
-                    <TextBlock Text="{Binding DurationText}" FontSize="11" Foreground="{StaticResource SubTextBrush}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding PositionText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" />
+                    <TextBlock Text="{Binding DurationText}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Right" />
                 </Grid>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0"
                         IsEnabled="{Binding HasSession}">
                 <Button Style="{StaticResource MediaButton}" Content="&#xE892;" FontSize="20" Padding="10" Command="{Binding PreviousCommand}" ToolTip="Önceki" />
                 <Button x:Name="PlayButton" Style="{StaticResource MediaButton}" FontSize="28" Padding="10" Margin="8,0"
-                        Command="{Binding PlayPauseCommand}" ToolTip="Oynat / Duraklat" Foreground="{StaticResource TextBrush}" />
+                        Command="{Binding PlayPauseCommand}" ToolTip="Oynat / Duraklat" Foreground="{DynamicResource TextBrush}" />
                 <Button Style="{StaticResource MediaButton}" Content="&#xE893;" FontSize="20" Padding="10" Command="{Binding NextCommand}" ToolTip="Sonraki" />
             </StackPanel>
             <!-- Volume of the playing app (volume mixer), hidden when the app has no matching audio session -->

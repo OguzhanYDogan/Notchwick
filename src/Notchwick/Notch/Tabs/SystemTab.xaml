@@ -10,7 +10,7 @@
         </Style>
         <Style x:Key="CardTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}" />
         </Style>
         <Style x:Key="BigValue" TargetType="TextBlock">
             <Setter Property="FontSize" Value="30" />
@@ -31,7 +31,7 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="CPU" Style="{StaticResource CardTitle}" />
                 <TextBlock DockPanel.Dock="Top" Text="{Binding CpuText}" Style="{StaticResource BigValue}" />
-                <c:Sparkline Values="{Binding CpuHistory}" Stroke="#FF4F8EF7" Margin="0,8,0,0" />
+                <c:Sparkline Values="{Binding CpuHistory}" Stroke="{DynamicResource CpuBrush}" Margin="0,8,0,0" />
             </DockPanel>
         </Border>
 
@@ -39,7 +39,7 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="GPU" Style="{StaticResource CardTitle}" />
                 <TextBlock DockPanel.Dock="Top" Text="{Binding GpuText}" Style="{StaticResource BigValue}" />
-                <c:Sparkline Values="{Binding GpuHistory}" Stroke="#FF3DD68C" Margin="0,8,0,0" />
+                <c:Sparkline Values="{Binding GpuHistory}" Stroke="{DynamicResource GpuBrush}" Margin="0,8,0,0" />
             </DockPanel>
         </Border>
 
@@ -50,7 +50,7 @@
                     <TextBlock Text="{Binding RamDetail}" Style="{StaticResource CardTitle}" HorizontalAlignment="Right" />
                 </Grid>
                 <TextBlock DockPanel.Dock="Top" Text="{Binding RamText}" Style="{StaticResource BigValue}" />
-                <c:Sparkline Values="{Binding RamHistory}" Stroke="#FFF5A524" Margin="0,8,0,0" />
+                <c:Sparkline Values="{Binding RamHistory}" Stroke="{DynamicResource RamBrush}" Margin="0,8,0,0" />
             </DockPanel>
         </Border>
     </Grid>

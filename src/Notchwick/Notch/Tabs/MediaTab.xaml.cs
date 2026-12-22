@@ -54,6 +54,7 @@ public partial class MediaTab : UserControl
         UpdateCover();
 
         vm.PropertyChanged += OnVmChanged;
+        Notchwick.Services.ThemeService.Changed += UpdateCover; // the tile without a cover is drawn in theme colours
         // Hidden (another tab, notch closed): stop drawing frames; shown again: jump straight to the current state.
         IsVisibleChanged += (_, _) =>
         {

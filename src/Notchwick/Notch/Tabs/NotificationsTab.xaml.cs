@@ -150,9 +150,9 @@ public partial class NotificationsTab : UserControl
         var ring = (Ellipse)icon.Children[1];
         ring.StrokeDashArray = [progress * RingDash, 100];
         var armed = SwipeToDelete.ShouldDelete(offset);
-        var brush = (Brush)Application.Current.FindResource(armed ? "DangerBrush" : "SubTextBrush");
-        ring.Stroke = brush;
-        ((TextBlock)icon.Children[2]).Foreground = brush;
+        var brush = armed ? "DangerBrush" : "SubTextBrush";
+        ring.SetResourceReference(Shape.StrokeProperty, brush);
+        ((TextBlock)icon.Children[2]).SetResourceReference(TextBlock.ForegroundProperty, brush);
     }
 
     private static T? FindParent<T>(DependencyObject? d) where T : DependencyObject

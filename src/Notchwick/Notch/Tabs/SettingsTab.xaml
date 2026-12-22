@@ -3,24 +3,24 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource TileBrush}" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
             <Setter Property="CornerRadius" Value="{StaticResource TileRadius}" />
             <Setter Property="Padding" Value="14,10" />
         </Style>
         <Style x:Key="CardTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}" />
             <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
         <!-- Pill switch: the whole row is clickable -->
         <Style x:Key="Switch" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -33,14 +33,14 @@
                             </Grid.ColumnDefinitions>
                             <ContentPresenter VerticalAlignment="Center" />
                             <Border x:Name="Track" Grid.Column="1" Width="38" Height="20" CornerRadius="10"
-                                    Background="#33FFFFFF" Margin="12,0,0,0">
-                                <Ellipse x:Name="Knob" Width="14" Height="14" Margin="3,0" Fill="{StaticResource TextBrush}"
+                                    Background="{DynamicResource Overlay33Brush}" Margin="12,0,0,0">
+                                <Ellipse x:Name="Knob" Width="14" Height="14" Margin="3,0" Fill="{DynamicResource SwitchKnobBrush}"
                                          HorizontalAlignment="Left" />
                             </Border>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}" />
                                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -63,7 +63,7 @@
                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding StartWithWindows}">
                     <TextBlock Text="Windows ile başlat" FontSize="13" />
                 </CheckBox>
-                <TextBlock Text="{Binding StartupError}" Foreground="{StaticResource DangerBrush}" FontSize="11"
+                <TextBlock Text="{Binding StartupError}" Foreground="{DynamicResource DangerBrush}" FontSize="11"
                            Margin="0,6,0,0" TextWrapping="Wrap">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -93,14 +93,14 @@
                         <DataTemplate>
                             <Grid Margin="0,0,0,6">
                                 <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
-                                <Border HorizontalAlignment="Right" CornerRadius="6" Padding="6,2" Background="#22FFFFFF">
+                                <Border HorizontalAlignment="Right" CornerRadius="6" Padding="6,2" Background="{DynamicResource Overlay22Brush}">
                                     <TextBlock x:Name="Keys" Text="{Binding Keys}" FontSize="12" />
                                 </Border>
                             </Grid>
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding Available}" Value="False">
                                     <Setter TargetName="Keys" Property="Text" Value="{Binding Keys, StringFormat={}{0} · kullanımda}" />
-                                    <Setter TargetName="Keys" Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                    <Setter TargetName="Keys" Property="Foreground" Value="{DynamicResource DangerBrush}" />
                                     <Setter TargetName="Keys" Property="ToolTip" Value="Bu kısayol başka bir uygulama tarafından kullanılıyor." />
                                 </DataTrigger>
                             </DataTemplate.Triggers>
@@ -110,15 +110,66 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Column="2" Style="{StaticResource Card}">
+        <Grid Grid.Column="2">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="6" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource Card}" Padding="14,8,14,5">
+            <StackPanel>
+                <Grid>
+                    <TextBlock Text="Tema" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding ThemeName}" FontSize="12" HorizontalAlignment="Right" />
+                </Grid>
+                <!-- One dot per theme in its own colours; the ring marks the chosen one -->
+                <ItemsControl ItemsSource="{Binding Themes}" Focusable="False" Margin="-3,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Focusable="False" Cursor="Hand" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                    Command="{Binding DataContext.PickThemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Grid Width="28" Height="28" Background="Transparent">
+                                            <Ellipse x:Name="Ring" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.5" Visibility="Hidden" />
+                                            <Ellipse Width="21" Height="21" Fill="{Binding Background}" Stroke="{DynamicResource Overlay40Brush}" StrokeThickness="1" />
+                                            <TextBlock Text="a" FontSize="11" FontWeight="SemiBold" Foreground="{Binding Text}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2" />
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                                <Setter TargetName="Ring" Property="Opacity" Value="0.4" />
+                                            </Trigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                                <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                                            </DataTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}">
             <DockPanel LastChildFill="False">
                 <!-- Clear button sits alone in the card's bottom-right corner -->
                 <Button DockPanel.Dock="Bottom" Style="{StaticResource RowButton}" HorizontalAlignment="Right"
                         Margin="0,0,-8,-6" Command="{Binding ClearClipboardCommand}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                   Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <TextBlock FontSize="12" Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center">
+                                   Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock FontSize="12" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Text" Value="Geçmişi temizle" />
@@ -150,5 +201,6 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+        </Grid>
     </Grid>
 </UserControl>
