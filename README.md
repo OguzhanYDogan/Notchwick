@@ -7,7 +7,7 @@
 Medya, bildirimler, takvim, pano geçmişi, ses cihazları, sistem durumu ve hızlı ayarlar —
 hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 
-![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
+![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![WPF](https://img.shields.io/badge/UI-WPF-0C54C2)
 ![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![Testler](https://img.shields.io/badge/testler-361%20ge%C3%A7iyor-2EA043)
@@ -164,7 +164,7 @@ siz işinizi bitirene kadar açık kalır.
 ### Gereksinimler
 
 - Windows 10 sürüm 2004 (19041) veya üstü, ya da Windows 11
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 
 ### Derleme ve çalıştırma
 
@@ -225,7 +225,7 @@ Notchwick/
 └─ docs/                       tasarım belgesi ve özellik planları
 ```
 
-**Teknolojiler:** .NET 8, WPF, CommunityToolkit.Mvvm, NAudio (WASAPI), Windows Runtime API'leri.
+**Teknolojiler:** .NET 10, WPF, CommunityToolkit.Mvvm, NAudio (WASAPI), Windows Runtime API'leri.
 
 Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 
