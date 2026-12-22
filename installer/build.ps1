@@ -22,6 +22,17 @@ if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 dotnet publish $project -c Release -r win-x64 --self-contained true -o $publish -p:SatelliteResourceLanguages=tr -v q -nologo
 if ($LASTEXITCODE) { throw 'Yayın derlemesi başarısız' }
 
+# .NET'in lisansı ve bildirimleri, dağıtılan sürümün paketinden
+$packages = (dotnet nuget locals global-packages --list) -replace '^[^:]*:\s*', ''
+$runtime = (Get-Content (Join-Path $publish 'Notchwick.runtimeconfig.json') -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks
+$licenses = New-Item -ItemType Directory (Join-Path $publish 'licenses')
+foreach ($framework in $runtime) {
+    $package = Join-Path $packages "$($framework.name.ToLower()).runtime.win-x64\$($framework.version)"
+    $found = Get-ChildItem $package -File | Where-Object Name -match '^(LICENSE|THIRD-?PARTY-?NOTICES)(\.txt)?$'
+    if (-not $found) { throw "Lisans dosyası bulunamadı: $package" }
+    $found | ForEach-Object { Copy-Item $_.FullName (Join-Path $licenses "$($framework.name)-$($_.BaseName).txt") }
+}
+
 & $iscc /Qp "/DAppVersion=$version" "/DPublishDir=$publish" "/DOutputDir=$output" (Join-Path $PSScriptRoot 'notchwick.iss')
 if ($LASTEXITCODE) { throw 'Kurulum dosyası derlenemedi' }
 

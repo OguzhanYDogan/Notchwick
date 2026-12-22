@@ -11,6 +11,9 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 ![WPF](https://img.shields.io/badge/UI-WPF-0C54C2)
 ![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![Testler](https://img.shields.io/badge/testler-361%20ge%C3%A7iyor-2EA043)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-lightgrey)](LICENSE)
+
+**[⬇ Son sürümü indir](https://github.com/OguzhanYDogan/Notchwick/releases/latest)** · [Nasıl kurulur?](#kurulum) · [English](#english)
 
 </div>
 
@@ -23,9 +26,12 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 - [Özellikler](#özellikler)
 - [Kısayollar ve kullanım](#kısayollar-ve-kullanım)
 - [Kurulum](#kurulum)
+- [Kaynaktan derleme](#kaynaktan-derleme)
 - [Mimari](#mimari)
 - [Gizlilik ve güvenlik](#gizlilik-ve-güvenlik)
 - [Performans](#performans)
+- [English](#english)
+- [Lisans](#lisans)
 
 ---
 
@@ -56,6 +62,8 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 
 ### Medya
 
+<img src="docs/images/media.png" alt="Notchwick medya sekmesi: albüm kapağı, plak, ilerleme çubuğu ve uygulama sesi" width="560">
+
 - Şu an çalan parçanın kapağı, adı, sanatçısı ve ilerleme çubuğu.
 - Önceki / oynat-duraklat / sonraki düğmeleri — Spotify, tarayıcılar ve Windows'un medya kontrolünü
   destekleyen her uygulamayla çalışır.
@@ -74,6 +82,8 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 - Teams'te mikrofonun açık mı kapalı mı olduğu da gösterilir.
 
 ### Bildirimler
+
+<img src="docs/images/notifications.png" alt="Notchwick bildirimler sekmesi" width="560">
 
 - Windows bildirim merkezindeki bildirimlerin aynısı: uygulama simgesi, başlık, metin ve
   *şimdi · 5 dk · 2 sa · dün* biçiminde zaman.
@@ -161,12 +171,37 @@ siz işinizi bitirene kadar açık kalır.
 
 ## Kurulum
 
-### Gereksinimler
+Windows 10 sürüm 2004 (19041) veya üstü ya da Windows 11, 64 bit gerekir. Başka bir şey kurmanız gerekmez.
 
-- Windows 10 sürüm 2004 (19041) veya üstü, ya da Windows 11
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+1. [Sürümler sayfasından](https://github.com/OguzhanYDogan/Notchwick/releases/latest) `Notchwick-Setup-<sürüm>.exe` dosyasını indirin.
+2. Dosyayı çalıştırın. Yönetici izni istemez, yalnızca sizin hesabınıza kurulur.
+3. İmleci ekranın üst ortasına götürün.
 
-### Derleme ve çalıştırma
+**"Windows bilgisayarınızı korudu" uyarısı çıkarsa:** Kurulum dosyası ücretli bir sertifikayla imzalı olmadığı
+için Windows onu tanımaz. **Ek bilgi → Yine de çalıştır** ile devam edebilirsiniz. Dosyanın değişmediğinden emin
+olmak için özetini sürüm sayfasındaki SHA-256 değeriyle karşılaştırın:
+
+```powershell
+Get-FileHash .\Notchwick-Setup-1.0.0.exe
+```
+
+**Güncelleme:** Yeni sürümün kurulum dosyasını çalıştırmanız yeterli. Açık olan Notchwick'i kendisi kapatır,
+ayarlarınız ve geçmişiniz korunur.
+
+**Kaldırma:** Windows'ta **Ayarlar → Uygulamalar → Yüklü uygulamalar → Notchwick → Kaldır**.
+Ayarların ve geçmişin de silinip silinmeyeceğini sorar.
+
+### Bildirim izni
+
+Bildirimler sekmesi, Windows'ta **Ayarlar → Gizlilik ve güvenlik → Bildirimler** altındaki
+"Uygulamaların bildirimlerime erişmesine izin ver" seçeneği açıksa çalışır. Kapalıysa yalnızca bu sekme
+boş kalır; diğer sekmeler normal çalışmaya devam eder.
+
+---
+
+## Kaynaktan derleme
+
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) gerekir.
 
 ```powershell
 git clone https://github.com/OguzhanYDogan/Notchwick.git
@@ -189,12 +224,6 @@ powershell -ExecutionPolicy Bypass -File installer/build.ps1
 Sonuç `artifacts` klasörüne yazılır. .NET dahildir; kuran kişinin ayrıca bir şey yüklemesi gerekmez.
 
 Uygulama tek örnek olarak çalışır; ikinci kez açılırsa kendiliğinden kapanır.
-
-### Bildirim izni
-
-Bildirimler sekmesi, Windows'ta **Ayarlar → Gizlilik ve güvenlik → Bildirimler** altındaki
-"Uygulamaların bildirimlerime erişmesine izin ver" seçeneği açıksa çalışır. Kapalıysa yalnızca bu sekme
-boş kalır; diğer sekmeler normal çalışmaya devam eder.
 
 ---
 
@@ -222,7 +251,8 @@ Notchwick/
 │     ├─ Meetings/             toplantı uygulamaları ve ses dalgası
 │     └─ …
 ├─ tests/Notchwick.Tests/     xUnit testleri
-└─ docs/                       tasarım belgesi ve özellik planları
+├─ installer/                  kurulum dosyası
+└─ docs/                       görseller, tasarım belgesi ve yol haritası
 ```
 
 **Teknolojiler:** .NET 10, WPF, CommunityToolkit.Mvvm, NAudio (WASAPI), Windows Runtime API'leri.
@@ -266,8 +296,35 @@ Boştayken 30 saniye boyunca ölçülen değerler (Intel Core i7-1355U, 12 çeki
 | İşlemci | ~%0,2 |
 | Ekran kartı | %0 |
 | Bellek | ~150 MB |
-| Diskte | ~27 MB program, birkaç MB veri |
+| Diskte | ~185 MB program (.NET dahil), birkaç MB veri |
 
 Sistem ölçümleri yalnızca Sistem sekmesi açıkken çalışır. Notch kapalıyken tek hareket, müzik çalarken
 hapın içindeki küçük ses dalgasıdır. Açılıp kapanırken sekme içeriği her karede yeniden yerleştirilmez;
 animasyon yalnızca notch'un kabuğunu hareket ettirir.
+
+---
+
+## English
+
+Notchwick is a glass-look control center for Windows that lives at the top centre of the screen. Move the pointer
+to the small pill and it opens; move away and it closes. It never takes focus from the window you are typing in.
+
+- **Media:** cover, progress, playback buttons and the volume of the playing app
+- **Notifications:** the Windows notification center, with swipe to delete
+- **Calendar:** month view and your own events, stored on your computer
+- **Clipboard history:** text and images, searchable and encrypted; password manager content is skipped
+- **Audio devices, system usage and quick settings**, plus a meeting indicator and seven colour themes
+
+**Install:** download `Notchwick-Setup-<version>.exe` from the
+[latest release](https://github.com/OguzhanYDogan/Notchwick/releases/latest) and run it. It needs 64-bit Windows 10
+version 2004 or later, or Windows 11, and no administrator rights. The installer is not code-signed, so Windows may show
+"Windows protected your PC": choose **More info → Run anyway**.
+
+The app's interface is in Turkish for now. Notchwick sends no data over the internet.
+
+---
+
+## Lisans
+
+[MIT](LICENSE) © 2026 Oğuzhan Yusuf Doğan. Kullanılan kütüphaneler:
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
