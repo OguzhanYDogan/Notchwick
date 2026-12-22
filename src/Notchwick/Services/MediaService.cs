@@ -88,26 +88,32 @@ public sealed class MediaService
         try { await action(s); } catch (Exception e) { Log.Error("media.control", e); }
     }
 
+    private readonly object _attachGate = new();
+
     private async Task AttachAsync()
     {
         try
         {
-            var s = _manager?.GetCurrentSession();
-            if (!ReferenceEquals(s, _session))
+            Session? s;
+            lock (_attachGate) // session events arrive on several threads, often in pairs
             {
-                if (_session != null)
+                s = _manager?.GetCurrentSession();
+                if (!ReferenceEquals(s, _session))
                 {
-                    _session.MediaPropertiesChanged -= OnMediaProps;
-                    _session.PlaybackInfoChanged -= OnPlayback;
-                    _session.TimelinePropertiesChanged -= OnTimeline;
-                }
-                _session = s;
-                SourceAppId = SafeAppId(s);
-                if (s != null)
-                {
-                    s.MediaPropertiesChanged += OnMediaProps;
-                    s.PlaybackInfoChanged += OnPlayback;
-                    s.TimelinePropertiesChanged += OnTimeline;
+                    if (_session is { } old)
+                    {
+                        old.MediaPropertiesChanged -= OnMediaProps;
+                        old.PlaybackInfoChanged -= OnPlayback;
+                        old.TimelinePropertiesChanged -= OnTimeline;
+                    }
+                    _session = s;
+                    SourceAppId = SafeAppId(s);
+                    if (s != null)
+                    {
+                        s.MediaPropertiesChanged += OnMediaProps;
+                        s.PlaybackInfoChanged += OnPlayback;
+                        s.TimelinePropertiesChanged += OnTimeline;
+                    }
                 }
             }
             if (s == null)

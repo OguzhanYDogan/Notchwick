@@ -49,7 +49,7 @@ public partial class ClipboardViewModel : ObservableObject
     private ImageSource? Thumb(string file)
     {
         if (_thumbs.TryGetValue(file, out var t)) return t;
-        try { t = ClipboardService.LoadBitmap(_service.Store.ImagePath(file), 64); }
+        try { t = ClipboardService.LoadBitmap(_service.Store.ReadImage(file), 64); }
         catch (Exception e) { Log.Error("clipboard.thumb", e); t = null; }
         return _thumbs[file] = t;
     }

@@ -12,6 +12,7 @@ namespace Notchwick;
 public partial class App : Application
 {
     private Mutex? _singleInstance, _legacyInstance;
+    private QuitSignal? _quit;
     private Forms.NotifyIcon? _tray;
 
     public static SettingsStore SettingsStore { get; private set; } = null!;
@@ -36,11 +37,22 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args is ["--quit"])
+        {
+            var closed = false;
+            try { closed = QuitSignal.Send(); } catch (Exception ex) { Log.Error("quit.send", ex); }
+            Shutdown(closed ? 0 : 1);
+            return;
+        }
+
         _singleInstance = new Mutex(true, "Notchwick.SingleInstance", out var isNew);
         if (!isNew) { Shutdown(); return; }
         // A copy from before the rename must not run beside this one: both would use the same data.
         _legacyInstance = new Mutex(true, "GlassNotch.SingleInstance", out var noLegacy);
         if (!noLegacy) { Shutdown(); return; }
+
+        try { _quit = new QuitSignal(() => Dispatcher.BeginInvoke(ExitApp)); }
+        catch (Exception ex) { Log.Error("quit.listen", ex); }
 
         Log.MigrateFolder();
         var startup = new StartupService();
@@ -106,6 +118,7 @@ public partial class App : Application
             new NightLightService(), new BatteryService(), Audio);
 
         Notch = new NotchWindow(vm, CreateTab);
+        Notch.Closed += (_, _) => ExitApp(); // asked to close from outside, e.g. by an installer
         Notch.Show();
         Hotkeys?.On(Notchwick.Core.Settings.HotkeyAction.ToggleNotch, () => Notch?.Toggle());
         Hotkeys?.On(Notchwick.Core.Settings.HotkeyAction.ToggleMic, () => Audio?.ToggleMic());
@@ -316,8 +329,6 @@ public partial class App : Application
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Ayarlar", null, (_, _) => Notch?.Open(NotchTab.Settings));
-        var restore = new Forms.ToolStripMenuItem("Windows görev çubuğunu geri getir") { Enabled = false, Name = "restoreTaskbar" };
-        menu.Items.Add(restore);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Çıkış", null, (_, _) => ExitApp());
 
@@ -332,8 +343,6 @@ public partial class App : Application
         _tray.MouseClick += (_, a) => { if (a.Button == Forms.MouseButtons.Left) Notch?.Toggle(); };
     }
 
-    public static Forms.ContextMenuStrip? TrayMenu => (Current as App)?._tray?.ContextMenuStrip;
-
     public void ExitApp()
     {
         Shutdown();
@@ -341,18 +350,15 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        Clipboard?.Dispose();
-        Audio?.Dispose();
-        TeamsMic?.Dispose();
-        Meetings?.Dispose();
-        Hotkeys?.Dispose();
-        VolumeKeys?.Dispose();
-        Fullscreen?.Dispose();
-        MediaOnScreen?.Dispose();
-        Banners?.Dispose();
-        if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
-        _singleInstance?.Dispose();
-        _legacyInstance?.Dispose();
+        // First what must not be missed: Windows' own banners and the clipboard history. One failing step must
+        // not keep the others from running.
+        IDisposable?[] parts = [Banners, Clipboard, _quit, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
+            MediaOnScreen, _tray, _singleInstance, _legacyInstance];
+        foreach (var part in parts)
+        {
+            try { part?.Dispose(); }
+            catch (Exception ex) { Log.Error("exit", ex); }
+        }
         base.OnExit(e);
     }
 }

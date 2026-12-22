@@ -244,6 +244,8 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 
 - **Her şey yerelde kalır.** Notchwick internete hiçbir veri göndermez. Ayarlar, pano geçmişi ve
   etkinlikler `%AppData%\Notchwick` klasöründe tutulur.
+- **Pano geçmişi şifrelidir.** Metinler ve görseller Windows hesabınıza bağlı olarak şifrelenir; dosyaları başka
+  bir hesap ya da bilgisayar açamaz.
 - **Parolalar kaydedilmez.** Parola yöneticilerinin işaretlediği pano içeriği
   (`ExcludeClipboardContentFromMonitorProcessing`) geçmişe hiç alınmaz.
 - **Ayarlarınız geri gelir.** Bildirim baloncuklarını gizleme seçeneği, değiştirdiği Windows ayarlarının

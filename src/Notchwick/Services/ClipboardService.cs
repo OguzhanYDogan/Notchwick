@@ -60,19 +60,20 @@ public sealed partial class ClipboardService : IDisposable
             {
                 _selfWrittenText = null;
                 _selfWriteAt = DateTime.UtcNow;
-                Clipboard.SetImage(LoadBitmap(_store.ImagePath(item.ImageFile), 0));
+                Clipboard.SetImage(LoadBitmap(_store.ReadImage(item.ImageFile), 0));
             }
             return true;
         });
     }
 
-    public static BitmapImage LoadBitmap(string path, int decodeHeight)
+    public static BitmapImage LoadBitmap(byte[] png, int decodeHeight)
     {
+        using var stream = new MemoryStream(png);
         var bmp = new BitmapImage();
         bmp.BeginInit();
         bmp.CacheOption = BitmapCacheOption.OnLoad;
         if (decodeHeight > 0) bmp.DecodePixelHeight = decodeHeight;
-        bmp.UriSource = new Uri(path);
+        bmp.StreamSource = stream;
         bmp.EndInit();
         bmp.Freeze();
         return bmp;

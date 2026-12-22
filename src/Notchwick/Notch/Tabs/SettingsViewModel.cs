@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -104,6 +105,15 @@ public partial class SettingsViewModel : ObservableObject
         if (_loading) return;
         _settings.VolumeOsd = value;
         Save();
+    }
+
+    public string Version => "v" + AppInfo.Version;
+
+    [RelayCommand]
+    private void OpenRepository()
+    {
+        try { Process.Start(new ProcessStartInfo(AppInfo.RepositoryUrl) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Error("settings.repository", ex); }
     }
 
     [RelayCommand]
