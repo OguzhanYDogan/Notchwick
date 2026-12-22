@@ -1,6 +1,6 @@
 <div align="center">
 
-# Notchwick
+<img src="docs/images/hero.svg" alt="Notchwick: farklı renk temalarındaki sekmeler soldan sağa kayıyor" width="100%">
 
 **Windows için ekranın üst ortasında yaşayan, cam görünümlü bir kontrol merkezi.**
 
@@ -10,9 +10,7 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 ![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
 ![WPF](https://img.shields.io/badge/UI-WPF-0C54C2)
 ![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![Testler](https://img.shields.io/badge/testler-227%20ge%C3%A7iyor-2EA043)
-
-<img src="docs/images/calendar.png" alt="Notchwick takvim sekmesi" width="640">
+![Testler](https://img.shields.io/badge/testler-357%20ge%C3%A7iyor-2EA043)
 
 </div>
 
@@ -21,6 +19,7 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 ## İçindekiler
 
 - [Neden Notchwick?](#neden-notchwick)
+- [Temalar](#temalar)
 - [Özellikler](#özellikler)
 - [Kısayollar ve kullanım](#kısayollar-ve-kullanım)
 - [Kurulum](#kurulum)
@@ -36,11 +35,20 @@ Windows'ta sık kullanılan şeyler ekranın dört bir yanına dağılmış duru
 bildirimler sağ altta, ses cihazı seçimi tepside, takvim saatin arkasında. Notchwick bunları ekranın üst
 ortasındaki tek bir yere toplar.
 
-- **Göz önünde ama yolda değil.** Kapalıyken küçük, siyah bir hap. İmleç üstüne gelince yumuşak bir
+- **Göz önünde ama yolda değil.** Kapalıyken küçük bir hap. İmleç üstüne gelince yumuşak bir
   animasyonla açılır, uzaklaşınca kendiliğinden kapanır.
 - **Odak çalmaz.** Notch'a tıklamak, o an yazdığınız penceredeki imleci kaybettirmez.
 - **Tam ekranda kaybolur.** Oyun ya da video tam ekrana geçince notch su damlası gibi yukarı çekilip gizlenir.
-- **Sistemin renklerine uyar.** Vurgu renkleri Windows'un vurgu rengini izler.
+- **Rengi size kalmış.** Yedi temadan biri seçilir; takvim, Windows'un vurgu rengini izler.
+
+---
+
+## Temalar
+
+<img src="docs/images/themes.png" alt="Aynı sekme yedi temada: Siyah, Antrasit, Koyu mavi, Koyu yeşil, Koyu kırmızı, Açık, Sepya" width="100%">
+
+**Ayarlar → Tema**'dan seçilir ve hemen uygulanır, yeniden başlatmak gerekmez. Yazıların ve sinyal renklerinin
+her temada okunur kaldığı birim testleriyle denetlenir.
 
 ---
 
@@ -55,6 +63,16 @@ ortasındaki tek bir yere toplar.
   buradan ayarlanır.
 - Notch kapalıyken bile hapın içinde küçük kapak ve hareketli bir ses dalgası görünür.
 
+### Ses ve toplantı göstergesi
+
+<img src="docs/images/pills.png" alt="Kapalı notch: ses düzeyi şeridi, mikrofonu kapalı ve açık toplantı göstergesi">
+
+- **Ses tuşları:** Windows'un ses göstergesi yerine notch genişleyip düzeyi gösterir. Ayarlardan kapatılabilir;
+  tam ekran uygulamalarda Windows'un kendi göstergesi çıkar.
+- **Toplantıdayken:** Uygulamanın simgesi, geçen süre ve gerçek sesi izleyen bir dalga görünür. Turuncu sizin,
+  yeşil karşı tarafın sesidir.
+- Teams'te mikrofonun açık mı kapalı mı olduğu da gösterilir.
+
 ### Bildirimler
 
 - Windows bildirim merkezindeki bildirimlerin aynısı: uygulama simgesi, başlık, metin ve
@@ -68,6 +86,8 @@ ortasındaki tek bir yere toplar.
 - İsteğe bağlı: Windows'un sağ alttaki bildirim baloncukları gizlenir, bildirimler yalnızca notch'ta görünür.
 
 ### Takvim
+
+<img src="docs/images/calendar.png" alt="Notchwick takvim sekmesi" width="560">
 
 - Telefon widget'larını andıran iki sütunlu düzen: solda günün adı, büyük gün numarası ve o günün
   etkinlikleri; sağda ay görünümü.
@@ -116,9 +136,10 @@ ortasındaki tek bir yere toplar.
 
 <img src="docs/images/settings.png" alt="Notchwick ayarlar sekmesi" width="560">
 
+- Tema seçimi (bkz. [Temalar](#temalar)).
 - Windows ile başlatma.
 - Pano geçmişi sınırı ve geçmişi temizleme.
-- Windows bildirim baloncuklarını gizleme.
+- Windows bildirim baloncuklarını gizleme ve ses göstergesini notch'ta gösterme.
 - Kısayolların listesi.
 
 ---
@@ -188,13 +209,15 @@ Notchwick/
 │  │  │  └─ Tabs/              her sekme: XAML + ViewModel
 │  │  ├─ Services/             Windows ile konuşan katman (medya, ses, pano, bildirim…)
 │  │  ├─ Interop/              Win32 ve COM tanımları
-│  │  └─ Themes/               cam teması: renkler, yazı tipleri, köşeler
+│  │  └─ Themes/               ortak stiller: düğmeler, kaydırıcılar, yazı tipleri
 │  └─ Notchwick.Core/         arayüzsüz, test edilebilir mantık
 │     ├─ Calendar/             ay ızgarası, saat girişi, etkinlik deposu
 │     ├─ Notifications/        bildirim farkı, göreli zaman, kaydırarak silme eşiği
 │     ├─ Clipboard/            geçmiş, sınır, sabitleme
 │     ├─ Geometry/             notch ölçüleri ve hover kuralları
 │     ├─ Stats/                CPU/GPU hesapları
+│     ├─ Themes/               tema paletleri ve kontrast hesabı
+│     ├─ Meetings/             toplantı uygulamaları ve ses dalgası
 │     └─ …
 ├─ tests/Notchwick.Tests/     xUnit testleri
 └─ docs/                       tasarım belgesi ve özellik planları
