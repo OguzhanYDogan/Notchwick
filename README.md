@@ -1,6 +1,6 @@
 <div align="center">
 
-# GlassNotch
+# Notchwick
 
 **Windows için ekranın üst ortasında yaşayan, cam görünümlü bir kontrol merkezi.**
 
@@ -12,7 +12,7 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 ![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![Testler](https://img.shields.io/badge/testler-227%20ge%C3%A7iyor-2EA043)
 
-<img src="docs/images/calendar.png" alt="GlassNotch takvim sekmesi" width="640">
+<img src="docs/images/calendar.png" alt="Notchwick takvim sekmesi" width="640">
 
 </div>
 
@@ -20,7 +20,7 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 
 ## İçindekiler
 
-- [Neden GlassNotch?](#neden-glassnotch)
+- [Neden Notchwick?](#neden-notchwick)
 - [Özellikler](#özellikler)
 - [Kısayollar ve kullanım](#kısayollar-ve-kullanım)
 - [Kurulum](#kurulum)
@@ -30,10 +30,10 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 
 ---
 
-## Neden GlassNotch?
+## Neden Notchwick?
 
 Windows'ta sık kullanılan şeyler ekranın dört bir yanına dağılmış durumda: medya kontrolleri bir yerde,
-bildirimler sağ altta, ses cihazı seçimi tepside, takvim saatin arkasında. GlassNotch bunları ekranın üst
+bildirimler sağ altta, ses cihazı seçimi tepside, takvim saatin arkasında. Notchwick bunları ekranın üst
 ortasındaki tek bir yere toplar.
 
 - **Göz önünde ama yolda değil.** Kapalıyken küçük, siyah bir hap. İmleç üstüne gelince yumuşak bir
@@ -78,11 +78,11 @@ ortasındaki tek bir yere toplar.
   - Yeni etkinliğe akıllı varsayılan saat: bugün için bir sonraki tam saat, diğer günler için 09:00.
   - Renk noktasından açılan ince bir şeritte vurgu rengi ve 7 canlı renk.
 - Etkinliği olan günler ay görünümünde bir noktayla işaretlenir; geçmiş etkinlikler soluklaşır.
-- Etkinlikler yerelde, GlassNotch'un kendi dosyasında saklanır.
+- Etkinlikler yerelde, Notchwick'in kendi dosyasında saklanır.
 
 ### Pano geçmişi
 
-<img src="docs/images/clipboard.png" alt="GlassNotch pano geçmişi sekmesi" width="560">
+<img src="docs/images/clipboard.png" alt="Notchwick pano geçmişi sekmesi" width="560">
 
 - Kopyalanan metinler ve görseller listelenir; tıklayınca tekrar panoya kopyalanır.
 - Arama, sabitleme ve silme. Sabitlenen öğeler sınır dolsa da silinmez.
@@ -91,7 +91,7 @@ ortasındaki tek bir yere toplar.
 
 ### Ses cihazları
 
-<img src="docs/images/audio.png" alt="GlassNotch ses cihazları sekmesi" width="560">
+<img src="docs/images/audio.png" alt="Notchwick ses cihazları sekmesi" width="560">
 
 - Çıkış (hoparlör, kulaklık) ve giriş (mikrofon) cihazları arasında tek tıkla geçiş.
 - Çıkışı sessize alma, mikrofonu kapatma ve ses düzeyleri.
@@ -99,14 +99,14 @@ ortasındaki tek bir yere toplar.
 
 ### Sistem
 
-<img src="docs/images/system.png" alt="GlassNotch sistem sekmesi" width="560">
+<img src="docs/images/system.png" alt="Notchwick sistem sekmesi" width="560">
 
 - CPU, GPU ve RAM kullanımı ile son 60 saniyelik küçük grafikler.
 - Değerler yalnızca Sistem sekmesi açıkken okunur; başka bir sekmedeyken ya da notch kapalıyken ölçüm durur.
 
 ### Kontrol paneli
 
-<img src="docs/images/controls.png" alt="GlassNotch kontrol paneli sekmesi" width="560">
+<img src="docs/images/controls.png" alt="Notchwick kontrol paneli sekmesi" width="560">
 
 - Parlaklık ve ses için dikey kaydırıcılar.
 - Wi-Fi, Bluetooth, Gece ışığı, Sustur, Odaklanma ve Harici ekran kutucukları.
@@ -114,7 +114,7 @@ ortasındaki tek bir yere toplar.
 
 ### Ayarlar
 
-<img src="docs/images/settings.png" alt="GlassNotch ayarlar sekmesi" width="560">
+<img src="docs/images/settings.png" alt="Notchwick ayarlar sekmesi" width="560">
 
 - Windows ile başlatma.
 - Pano geçmişi sınırı ve geçmişi temizleme.
@@ -148,21 +148,21 @@ siz işinizi bitirene kadar açık kalır.
 ### Derleme ve çalıştırma
 
 ```powershell
-git clone https://github.com/OguzhanYDogan/GlassNotch.git
-cd GlassNotch
-dotnet run --project src/GlassNotch
+git clone https://github.com/OguzhanYDogan/Notchwick.git
+cd Notchwick
+dotnet run --project src/Notchwick
 ```
 
 Testler:
 
 ```powershell
-dotnet test tests/GlassNotch.Tests
+dotnet test tests/Notchwick.Tests
 ```
 
 Tek klasörden çalışan bir sürüm üretmek için:
 
 ```powershell
-dotnet publish src/GlassNotch -c Release -r win-x64 --self-contained false -o publish
+dotnet publish src/Notchwick -c Release -r win-x64 --self-contained false -o publish
 ```
 
 Kurulum gerekmez. Uygulama tek örnek olarak çalışır; ikinci kez açılırsa kendiliğinden kapanır.
@@ -177,26 +177,26 @@ boş kalır; diğer sekmeler normal çalışmaya devam eder.
 
 ## Mimari
 
-GlassNotch iki projeden oluşur. Arayüzden bağımsız bütün kurallar ayrı bir kütüphanede durur ve birim
+Notchwick iki projeden oluşur. Arayüzden bağımsız bütün kurallar ayrı bir kütüphanede durur ve birim
 testleriyle sınanır.
 
 ```
-GlassNotch/
+Notchwick/
 ├─ src/
-│  ├─ GlassNotch/              WPF uygulaması
+│  ├─ Notchwick/              WPF uygulaması
 │  │  ├─ Notch/                notch penceresi, açılma animasyonu, sekme çubuğu
 │  │  │  └─ Tabs/              her sekme: XAML + ViewModel
 │  │  ├─ Services/             Windows ile konuşan katman (medya, ses, pano, bildirim…)
 │  │  ├─ Interop/              Win32 ve COM tanımları
 │  │  └─ Themes/               cam teması: renkler, yazı tipleri, köşeler
-│  └─ GlassNotch.Core/         arayüzsüz, test edilebilir mantık
+│  └─ Notchwick.Core/         arayüzsüz, test edilebilir mantık
 │     ├─ Calendar/             ay ızgarası, saat girişi, etkinlik deposu
 │     ├─ Notifications/        bildirim farkı, göreli zaman, kaydırarak silme eşiği
 │     ├─ Clipboard/            geçmiş, sınır, sabitleme
 │     ├─ Geometry/             notch ölçüleri ve hover kuralları
 │     ├─ Stats/                CPU/GPU hesapları
 │     └─ …
-├─ tests/GlassNotch.Tests/     xUnit testleri
+├─ tests/Notchwick.Tests/     xUnit testleri
 └─ docs/                       tasarım belgesi ve özellik planları
 ```
 
@@ -219,8 +219,8 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 
 ## Gizlilik ve güvenlik
 
-- **Her şey yerelde kalır.** GlassNotch internete hiçbir veri göndermez. Ayarlar, pano geçmişi ve
-  etkinlikler `%AppData%\GlassNotch` klasöründe tutulur.
+- **Her şey yerelde kalır.** Notchwick internete hiçbir veri göndermez. Ayarlar, pano geçmişi ve
+  etkinlikler `%AppData%\Notchwick` klasöründe tutulur.
 - **Parolalar kaydedilmez.** Parola yöneticilerinin işaretlediği pano içeriği
   (`ExcludeClipboardContentFromMonitorProcessing`) geçmişe hiç alınmaz.
 - **Ayarlarınız geri gelir.** Bildirim baloncuklarını gizleme seçeneği, değiştirdiği Windows ayarlarının

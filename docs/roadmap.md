@@ -1,4 +1,4 @@
-# GlassNotch — Yol haritası
+# Notchwick — Yol haritası
 
 Sonra ele alınacak fikirler ve notlar. Her madde, başlanmadan önce ayrıca tasarlanır.
 
@@ -15,7 +15,7 @@ Sonra ele alınacak fikirler ve notlar. Her madde, başlanmadan önce ayrıca ta
     seyrek bildirdiği için aradaki süre uygulamada tahmin edilmelidir.
   - Spotify'a özel değildir; adı ve sanatçısı belli her medyada çalışır.
   - Söz bulunamazsa alan gizlenir.
-  - Bu özellik internete istek gönderir. README'deki "GlassNotch internete hiçbir veri göndermez" cümlesi
+  - Bu özellik internete istek gönderir. README'deki "Notchwick internete hiçbir veri göndermez" cümlesi
     güncellenmeli; özelliğin ayarlardan kapatılabilmesi düşünülmeli.
   - Sözlerin telif hakkı sahiplerindedir; uygulama herkese dağıtılacaksa bu göz önünde bulundurulmalı.
 

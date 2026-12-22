@@ -1,0 +1,268 @@
+<UserControl x:Class="Notchwick.Notch.Tabs.CalendarTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- CalAccent / CalAccentSoft are set from code to the Windows accent colour -->
+        <SolidColorBrush x:Key="CalAccent" Color="#FF2B6CDF" />
+        <SolidColorBrush x:Key="CalAccentSoft" Color="#382B6CDF" />
+
+        <!-- Text box on a tile, as in the clipboard search -->
+        <Style x:Key="EditBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="CaretBrush" Value="{StaticResource TextBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="EditTile" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource TileBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Height" Value="30" />
+        </Style>
+        <Style x:Key="TimeBox" TargetType="TextBox" BasedOn="{StaticResource EditBox}">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="MaxLength" Value="2" />
+        </Style>
+        <Style x:Key="StepArrow" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="Padding" Value="0,2" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Command" Value="{Binding StepCommand}" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="20" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Left: the selected day ===== -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="{Binding DayName}" Foreground="{DynamicResource CalAccent}" FontSize="12" FontWeight="SemiBold"
+                       Margin="2,0,0,0" />
+            <!-- Big day number: rolls through the days in between when the selection moves (see code) -->
+            <Border x:Name="NumberClip" Grid.Row="1" Height="62" ClipToBounds="True" HorizontalAlignment="Left" Margin="0,-2,0,10">
+                <StackPanel x:Name="NumberStrip" VerticalAlignment="Top" />
+            </Border>
+
+            <!-- The day's events: click one to edit it, ✕ deletes it. Scrolls (wheel) once they no longer fit. -->
+            <ScrollViewer x:Name="EventsView" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl ItemsSource="{Binding DayEvents}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Event" Background="{Binding Soft}" CornerRadius="8" Cursor="Hand" Margin="0,0,4,5"
+                                    Tag="{Binding}" MouseLeftButtonUp="Event_Click">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="3" HorizontalAlignment="Left" Margin="6,6,0,6" CornerRadius="1.5"
+                                            Background="{Binding Color}" />
+                                    <StackPanel Margin="16,5,0,6">
+                                        <TextBlock Text="{Binding Event.Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Time}" FontSize="11" Foreground="{Binding Color}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="11" Padding="6"
+                                            VerticalAlignment="Center" Margin="0,0,2,0" ToolTip="Sil"
+                                            Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsPast}" Value="{StaticResource True}">
+                                    <Setter TargetName="Event" Property="Opacity" Value="0.5" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock x:Name="NoEvents" Grid.Row="2" Text="Etkinlik yok" Foreground="{StaticResource SubTextBrush}" FontSize="12"
+                       Margin="2,4,0,0" />
+
+            <!-- Editor: replaces the list while adding or editing -->
+            <StackPanel x:Name="Editor" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed" VerticalAlignment="Top">
+                <!-- Title with the colour dot; the dot opens a thin frame of colours that grows out of it -->
+                <Grid>
+                    <Border Style="{StaticResource EditTile}">
+                        <Grid>
+                            <TextBox x:Name="TitleBox" Style="{StaticResource EditBox}" Margin="20,0,0,0"
+                                     Text="{Binding EditTitle, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock x:Name="TitleHint" Text="Başlık" IsHitTestVisible="False" FontSize="13" Margin="22,0,0,0"
+                                       Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <Border x:Name="ColorDot" Width="22" Height="22" Margin="4,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                            Background="Transparent" Cursor="Hand" ToolTip="Renk" MouseLeftButtonUp="ColorDot_Click">
+                        <Ellipse Width="14" Height="14" Fill="{Binding EditColorBrush}" />
+                    </Border>
+                    <Border x:Name="ColorFrame" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0"
+                            Width="18" Height="18" CornerRadius="14" ClipToBounds="True"
+                            Background="{StaticResource BgBrush}" BorderBrush="#40FFFFFF" BorderThickness="1">
+                        <ItemsControl x:Name="ColorSwatches" ItemsSource="{Binding ColorOptions}" Opacity="0" Margin="5,0"
+                                      VerticalAlignment="Center" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="22" Height="22" Background="Transparent" Cursor="Hand" Tag="{Binding}"
+                                            MouseLeftButtonUp="Swatch_Click">
+                                        <Ellipse x:Name="Swatch" Width="16" Height="16" Fill="{Binding Brush}" RenderTransformOrigin="0.5,0.5" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </Grid>
+                <!-- Start and end: hour and minute boxes with arrows (hour ±1, minute ±10); other minutes are typed -->
+                <Grid Margin="0,2,0,0" HorizontalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="34" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <Button Style="{StaticResource StepArrow}" Content="&#xE70E;" CommandParameter="StartHour+" ToolTip="Saat" />
+                        <Border Style="{StaticResource EditTile}" Height="26" Padding="0">
+                            <TextBox x:Name="StartHourBox" Style="{StaticResource TimeBox}" Text="{Binding StartHour, UpdateSourceTrigger=PropertyChanged}" />
+                        </Border>
+                        <Button Style="{StaticResource StepArrow}" Content="&#xE70D;" CommandParameter="StartHour-" ToolTip="Saat" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text=":" Margin="3,0" VerticalAlignment="Center" Foreground="{StaticResource SubTextBrush}" />
+                    <StackPanel Grid.Column="2">
+                        <Button Style="{StaticResource StepArrow}" Content="&#xE70E;" CommandParameter="StartMinute+" ToolTip="10 dk" />
+                        <Border Style="{StaticResource EditTile}" Height="26" Padding="0">
+                            <TextBox x:Name="StartMinuteBox" Style="{StaticResource TimeBox}" Text="{Binding StartMinute, UpdateSourceTrigger=PropertyChanged}" />
+                        </Border>
+                        <Button Style="{StaticResource StepArrow}" Content="&#xE70D;" CommandParameter="StartMinute-" ToolTip="10 dk" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="–" Margin="10,0" VerticalAlignment="Center" Foreground="{StaticResource SubTextBrush}" />
+                    <StackPanel Grid.Column="4">
+                        <Button Style="{StaticResource StepArrow}" Content="&#xE70E;" CommandParameter="EndHour+" ToolTip="Saat" />
+                        <Border Style="{StaticResource EditTile}" Height="26" Padding="0">
+                            <TextBox x:Name="EndHourBox" Style="{StaticResource TimeBox}" Text="{Binding EndHour, UpdateSourceTrigger=PropertyChanged}" />
+                        </Border>
+                        <Button Style="{StaticResource StepArrow}" Content="&#xE70D;" CommandParameter="EndHour-" ToolTip="Saat" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="5" Text=":" Margin="3,0" VerticalAlignment="Center" Foreground="{StaticResource SubTextBrush}" />
+                    <StackPanel Grid.Column="6">
+                        <Button Style="{StaticResource StepArrow}" Content="&#xE70E;" CommandParameter="EndMinute+" ToolTip="10 dk" />
+                        <Border Style="{StaticResource EditTile}" Height="26" Padding="0">
+                            <TextBox x:Name="EndMinuteBox" Style="{StaticResource TimeBox}" Text="{Binding EndMinute, UpdateSourceTrigger=PropertyChanged}" />
+                        </Border>
+                        <Button Style="{StaticResource StepArrow}" Content="&#xE70D;" CommandParameter="EndMinute-" ToolTip="10 dk" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,-8,0">
+                    <Button Style="{StaticResource RowButton}" Command="{Binding CancelCommand}">
+                        <TextBlock Text="İptal" FontSize="12" Foreground="{StaticResource SubTextBrush}" />
+                    </Button>
+                    <Button Style="{StaticResource RowButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}">
+                        <TextBlock Text="Kaydet" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CalAccent}" />
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+
+            <Button x:Name="AddButton" Grid.Row="3" Style="{StaticResource RowButton}" HorizontalAlignment="Left" Margin="-8,2,0,-6"
+                    Command="{Binding AddCommand}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource CalAccent}" Margin="0,0,6,0" />
+                    <TextBlock Text="Etkinlik ekle" FontSize="12" Foreground="{DynamicResource CalAccent}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- ===== Right: the month ===== -->
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="26" />
+                <RowDefinition Height="18" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid>
+                <Button Style="{StaticResource RowButton}" HorizontalAlignment="Left" Margin="-8,0,0,0" Command="{Binding TodayCommand}"
+                        ToolTip="Bugüne dön">
+                    <TextBlock Text="{Binding MonthTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource CalAccent}" />
+                </Button>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE76B;" FontSize="11" Padding="6" ToolTip="Önceki ay"
+                            Command="{Binding PreviousMonthCommand}" />
+                    <Button Style="{StaticResource IconButton}" Content="&#xE76C;" FontSize="11" Padding="6" ToolTip="Sonraki ay"
+                            Command="{Binding NextMonthCommand}" />
+                </StackPanel>
+            </Grid>
+            <UniformGrid Grid.Row="1" Columns="7" TextElement.FontSize="11" TextElement.FontWeight="SemiBold">
+                <TextBlock Text="P" HorizontalAlignment="Center" />
+                <TextBlock Text="S" HorizontalAlignment="Center" />
+                <TextBlock Text="Ç" HorizontalAlignment="Center" />
+                <TextBlock Text="P" HorizontalAlignment="Center" />
+                <TextBlock Text="C" HorizontalAlignment="Center" />
+                <TextBlock Text="C" HorizontalAlignment="Center" Foreground="{StaticResource SubTextBrush}" />
+                <TextBlock Text="P" HorizontalAlignment="Center" Foreground="{StaticResource SubTextBrush}" />
+            </UniformGrid>
+
+            <!-- Thin line between the weekday letters and the days, with a little room above and below -->
+            <Border Grid.Row="2" Height="1" Background="#26FFFFFF" Margin="4,3,4,5" />
+            <Grid x:Name="DaysArea" Grid.Row="3" VerticalAlignment="Top">
+                <ItemsControl x:Name="DaysGrid" ItemsSource="{Binding Days}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="7" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid x:Name="Cell" Height="24" Background="Transparent" Cursor="Hand" Tag="{Binding}" MouseLeftButtonUp="Day_Click">
+                                <Ellipse x:Name="TodayDot" Width="24" Height="24" Fill="{DynamicResource CalAccent}" Visibility="Collapsed" />
+                                <TextBlock x:Name="Num" Text="{Binding Number}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Ellipse x:Name="EventDot" Width="3" Height="3" Fill="{DynamicResource CalAccent}" VerticalAlignment="Bottom"
+                                         Margin="0,0,0,0" Visibility="Collapsed" />
+                            </Grid>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsWeekend}" Value="{StaticResource True}">
+                                    <Setter TargetName="Num" Property="Foreground" Value="{StaticResource SubTextBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding InMonth}" Value="False">
+                                    <Setter TargetName="Num" Property="Opacity" Value="0.35" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding HasEvents}" Value="{StaticResource True}">
+                                    <Setter TargetName="EventDot" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsToday}" Value="{StaticResource True}">
+                                    <Setter TargetName="TodayDot" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="Num" Property="Foreground" Value="#FF141414" />
+                                    <Setter TargetName="Num" Property="FontWeight" Value="SemiBold" />
+                                    <Setter TargetName="EventDot" Property="Fill" Value="{StaticResource TextBrush}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <!-- Selection ring: one shape that slides to the selected day -->
+                <Canvas IsHitTestVisible="False">
+                    <Ellipse x:Name="SelectionRing" Width="28" Height="28" Stroke="{DynamicResource CalAccent}" StrokeThickness="1.5" />
+                </Canvas>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

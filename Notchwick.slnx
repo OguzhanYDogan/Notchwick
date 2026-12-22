@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Notchwick.Core/Notchwick.Core.csproj" />
+    <Project Path="src/Notchwick/Notchwick.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Notchwick.Tests/Notchwick.Tests.csproj" />
+  </Folder>
+</Solution>

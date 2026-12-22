@@ -1,0 +1,212 @@
+<UserControl x:Class="Notchwick.Notch.Tabs.MediaTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <!-- Thin horizontal volume slider: 4px track, white fill, small round thumb -->
+        <Style x:Key="ThinSlider" TargetType="Slider">
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Maximum" Value="100" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent" Height="14">
+                            <Border Height="3" CornerRadius="1.5" Background="#33FFFFFF" VerticalAlignment="Center" />
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Focusable="False" IsHitTestVisible="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="3" CornerRadius="1.5" Background="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Focusable="False" IsHitTestVisible="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Background="Transparent" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb x:Name="Knob" Width="0" Focusable="False" Opacity="0" IsHitTestVisible="False">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <!-- Zero-width thumb so the fill reaches the very end at 100; the dot overhangs it -->
+                                                <Ellipse Width="9" Height="9" Fill="#E6FFFFFF" Margin="-5,0" />
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <!-- Knob only while hovering/dragging, so the idle bar stays quiet -->
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Knob" Property="Opacity" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Speaker button: red while the app is muted, so it is noticeable at a glance -->
+        <Style x:Key="MuteButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AppMuted}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Previous / play-pause / next: no hover box; on hover the glyph grows a little and turns bright white -->
+        <Style x:Key="MediaButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform />
+                            </Border.RenderTransform>
+                            <ContentPresenter x:Name="Glyph" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="White" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.1" Duration="0:0:0.15">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.1" Duration="0:0:0.15">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.2">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.2">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.35" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="6,4">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="268" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <!--
+            The cover is a record sleeve; the record sits in it. While playing, the record slides out to the right
+            (three quarters showing) and turns, and the sleeve's free edge lifts towards you with a shadow on the
+            record. Paused, the record slows to a stop and slides back in (a sliver stays out). See MediaTab.xaml.cs.
+        -->
+        <Grid Width="268" Height="150" VerticalAlignment="Center" HorizontalAlignment="Left">
+            <!-- Moves the whole sleeve + record so whatever shows is centred in the column -->
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="DeckShift" />
+            </Grid.RenderTransform>
+            <Grid Width="146" Height="146" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="26,0,0,0">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="RecordSlide" />
+                </Grid.RenderTransform>
+                <Grid RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <RotateTransform x:Name="DiscTurn" />
+                    </Grid.RenderTransform>
+                    <Ellipse Fill="#FF0B0B0B" Stroke="#14FFFFFF" StrokeThickness="1" />
+                    <!-- Grooves: barely there -->
+                    <Ellipse Width="132" Height="132" Stroke="#0BFFFFFF" StrokeThickness="1" />
+                    <Ellipse Width="122" Height="122" Stroke="#0BFFFFFF" StrokeThickness="1" />
+                    <Ellipse Width="112" Height="112" Stroke="#0BFFFFFF" StrokeThickness="1" />
+                    <Ellipse Width="102" Height="102" Stroke="#0BFFFFFF" StrokeThickness="1" />
+                    <Ellipse Width="92" Height="92" Stroke="#0BFFFFFF" StrokeThickness="1" />
+                    <Ellipse Width="82" Height="82" Stroke="#0BFFFFFF" StrokeThickness="1" />
+                    <Ellipse Width="72" Height="72" Stroke="#0BFFFFFF" StrokeThickness="1" />
+                    <Ellipse Width="62" Height="62" Stroke="#0BFFFFFF" StrokeThickness="1" />
+                    <!-- Label: the cover, round -->
+                    <Ellipse Width="48" Height="48" Fill="{StaticResource TileBrush}" />
+                    <Ellipse Width="48" Height="48">
+                        <Ellipse.Fill>
+                            <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill" />
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Ellipse Width="4.4" Height="4.4" Fill="{StaticResource BgBrush}" />
+                </Grid>
+                <!-- Sheen: the light stays put while the record turns under it -->
+                <Path Data="M 22,40 A 62,62 0 0 1 60,14" Stroke="#1AFFFFFF" StrokeThickness="6"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False" />
+                <Path Data="M 124,106 A 62,62 0 0 1 96,128" Stroke="#0DFFFFFF" StrokeThickness="5"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False" />
+            </Grid>
+            <!-- The lifted sleeve's shadow on the record -->
+            <Border x:Name="SleeveShadow" Width="150" Height="150" HorizontalAlignment="Left" CornerRadius="10"
+                    Background="Black" Opacity="0" IsHitTestVisible="False">
+                <Border.RenderTransform>
+                    <TranslateTransform X="10" Y="6" />
+                </Border.RenderTransform>
+                <Border.Effect>
+                    <BlurEffect Radius="18" />
+                </Border.Effect>
+            </Border>
+            <!-- The sleeve: the cover on a card that tilts in 3D (built in code) -->
+            <Viewport3D x:Name="Sleeve" Width="150" Height="150" HorizontalAlignment="Left" ClipToBounds="False" IsHitTestVisible="False" />
+        </Grid>
+        <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Artist}" FontSize="14" Foreground="{StaticResource SubTextBrush}"
+                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+            <StackPanel Visibility="{Binding HasSession, Converter={StaticResource BoolToVis}}">
+                <!-- Drag (or click) to jump in the track; the dot shows on hover, like the volume bar -->
+                <Slider x:Name="SeekBar" Style="{StaticResource ThinSlider}" Maximum="1" Margin="0,13,0,-1"
+                        Value="{Binding Progress, Mode=OneWay}" IsEnabled="{Binding CanSeek}" />
+                <Grid>
+                    <TextBlock Text="{Binding PositionText}" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
+                    <TextBlock Text="{Binding DurationText}" FontSize="11" Foreground="{StaticResource SubTextBrush}" HorizontalAlignment="Right" />
+                </Grid>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0"
+                        IsEnabled="{Binding HasSession}">
+                <Button Style="{StaticResource MediaButton}" Content="&#xE892;" FontSize="20" Padding="10" Command="{Binding PreviousCommand}" ToolTip="Önceki" />
+                <Button x:Name="PlayButton" Style="{StaticResource MediaButton}" FontSize="28" Padding="10" Margin="8,0"
+                        Command="{Binding PlayPauseCommand}" ToolTip="Oynat / Duraklat" Foreground="{StaticResource TextBrush}" />
+                <Button Style="{StaticResource MediaButton}" Content="&#xE893;" FontSize="20" Padding="10" Command="{Binding NextCommand}" ToolTip="Sonraki" />
+            </StackPanel>
+            <!-- Volume of the playing app (volume mixer), hidden when the app has no matching audio session -->
+            <!-- The bar alone is centred; the icon hangs outside its left edge so it doesn't shift it. -->
+            <Grid HorizontalAlignment="Center" Margin="0,12,0,0"
+                  Visibility="{Binding HasAppVolume, Converter={StaticResource BoolToVis}}">
+                <Slider x:Name="AppVolumeSlider" Style="{StaticResource ThinSlider}" Width="170"
+                        VerticalAlignment="Center" Value="{Binding AppVolume, Mode=TwoWay}" />
+                <!-- Speaker: click to mute/unmute the app without moving its level -->
+                <Button Style="{StaticResource MuteButton}" Content="{Binding AppVolumeGlyph}" FontSize="14" Padding="4"
+                        Command="{Binding ToggleAppMuteCommand}" ToolTip="Sesi kapat / aç"
+                        VerticalAlignment="Center" HorizontalAlignment="Left" Margin="-30,0,0,0" />
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>

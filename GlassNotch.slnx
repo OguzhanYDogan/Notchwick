@@ -1,9 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/GlassNotch.Core/GlassNotch.Core.csproj" />
-    <Project Path="src/GlassNotch/GlassNotch.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/GlassNotch.Tests/GlassNotch.Tests.csproj" />
-  </Folder>
-</Solution>
