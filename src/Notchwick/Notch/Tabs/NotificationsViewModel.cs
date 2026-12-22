@@ -43,12 +43,12 @@ public partial class NotificationsViewModel : ObservableObject
     [RelayCommand] private void Remove(NotificationRow row) => _service.Remove(row.Info.Id);
 
     /// <summary>First click arms, second click within 3 s clears the Action Center: it cannot be undone.</summary>
-    [RelayCommand]
-    private void ClearAll()
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ClearAll()
     {
         _disarm.Stop();
         if (!ClearArmed) { ClearArmed = true; _disarm.Start(); return; }
         ClearArmed = false;
-        _service.ClearAll();
+        await _service.ClearAllAsync();
     }
 }
