@@ -4,8 +4,6 @@ Sonra ele alınacak fikirler ve notlar. Her madde, başlanmadan önce ayrıca ta
 
 ## Medya sekmesi
 
-- **Plak görünümü:** Kapak, bir plağın ortasına yerleştirilmiş olarak gösterilir. Müzik çalarken plak döner,
-  duraklatılınca yavaşlayarak durur.
 - **Şarkı sözleri:** Çalan parçanın sözleri kapağın yanında gösterilir.
   - Windows'un medya kontrolü şarkı sözü vermez. Spotify'ın resmi API'sinde de şarkı sözü yoktur; uygulamanın
     kendi sözleri belgelenmemiş bir adresten gelir ve kullanım koşulları gereği kullanılmamalı.
@@ -29,15 +27,9 @@ Sonra ele alınacak fikirler ve notlar. Her madde, başlanmadan önce ayrıca ta
 - Mikrofon durumunun Teams dışındaki uygulamalarda (Zoom, Discord, Slack, tarayıcı) gösterilmesi.
 - Toplantı adını göstermek.
 
-## README
-
-- Bildirimler ve Medya sekmelerinin ekran görüntüleri (bildirim merkezi temizlenip örnek bildirimler
-  gönderildikten ve bir şarkı açıldıktan sonra).
-
 ## Diğer
 
 - **Yüzen görev çubuğu:** Windows görev çubuğunun yerine ekranın altında ortalanmış, yuvarlak bir çubuk.
-  `feat/floating-taskbar` dalında başlandı; main'in gerisinde kaldı.
 - Birden çok monitör desteği.
 - Kısayolların ayarlardan değiştirilebilmesi.
 - Tekrarlayan ve tüm gün süren takvim etkinlikleri.

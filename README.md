@@ -252,7 +252,7 @@ Notchwick/
 │     └─ …
 ├─ tests/Notchwick.Tests/     xUnit testleri
 ├─ installer/                  kurulum dosyası
-└─ docs/                       görseller, tasarım belgesi ve yol haritası
+└─ docs/                       görseller ve yol haritası
 ```
 
 **Teknolojiler:** .NET 10, WPF, CommunityToolkit.Mvvm, NAudio (WASAPI), Windows Runtime API'leri.
