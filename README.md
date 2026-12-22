@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/hero.svg" alt="Notchwick: farklı renk temalarındaki sekmeler soldan sağa kayıyor" width="100%">
+<img src="docs/images/hero.svg" alt="Notchwick: farklı renk temalarındaki sekmeler kayarken etraflarında anahtar kelimeli bir şerit dolanıyor" width="100%">
 
 **Windows için ekranın üst ortasında yaşayan, cam görünümlü bir kontrol merkezi.**
 
