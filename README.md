@@ -184,7 +184,7 @@ için Windows onu tanımaz. **Ek bilgi → Yine de çalıştır** ile devam edeb
 olmak için özetini sürüm sayfasındaki SHA-256 değeriyle karşılaştırın:
 
 ```powershell
-Get-FileHash .\Notchwick-Setup-1.0.0.exe
+Get-FileHash .\Notchwick-Setup-*.exe
 ```
 
 **Güncelleme:** Yeni sürümün kurulum dosyasını çalıştırmanız yeterli. Açık olan Notchwick'i kendisi kapatır,
@@ -224,6 +224,7 @@ powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
 Sonuç `artifacts` klasörüne yazılır. .NET dahildir; kuran kişinin ayrıca bir şey yüklemesi gerekmez.
+Yeni sürüm çıkarma adımları: [docs/releasing.md](docs/releasing.md).
 
 Uygulama tek örnek olarak çalışır; ikinci kez açılırsa kendiliğinden kapanır.
 
