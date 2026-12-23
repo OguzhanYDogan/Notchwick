@@ -17,6 +17,12 @@ Sonra ele alınacak fikirler ve notlar. Her madde, başlanmadan önce ayrıca ta
     güncellenmeli; özelliğin ayarlardan kapatılabilmesi düşünülmeli.
   - Sözlerin telif hakkı sahiplerindedir; uygulama herkese dağıtılacaksa bu göz önünde bulundurulmalı.
 
+## Pano geçmişi
+
+- **Windows Hello:** Gizli bir öğe kopyalanmadan önce PIN veya parmak izi istenmesi (isteğe bağlı ayar).
+- **Notch'u ekran paylaşımından gizlemek:** Ayrı bir ayar olarak. Notch'un penceresinde çalışıp çalışmadığı
+  denenmeli; kullanıcının kendi ekran görüntülerinde de görünmez.
+
 ## Ses sekmesi
 
 - Giriş ve çıkış bölümlerinde görsel iyileştirme (ayrıntıları beyin fırtınasında belirlenecek).
