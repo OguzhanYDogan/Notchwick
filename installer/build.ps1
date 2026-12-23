@@ -38,6 +38,6 @@ if ($LASTEXITCODE) { throw 'Kurulum dosyası derlenemedi' }
 
 $setup = Get-Item (Join-Path $output "Notchwick-Setup-$version.exe")
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-Set-Content "$($setup.FullName).sha256" "$hash  $($setup.Name)" -Encoding ascii
+Set-Content "$($setup.FullName).sha256" "$hash  $($setup.Name)`n" -Encoding ascii -NoNewline # sha256sum ile de okunabilsin
 '{0}  ({1:0.0} MB)' -f $setup.FullName, ($setup.Length / 1MB)
 "SHA-256: $hash"
