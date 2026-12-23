@@ -9,11 +9,37 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Border Background="{DynamicResource TileBrush}" CornerRadius="10" Padding="10,0" Height="32">
+        <!-- Shown instead of the search box while an entry is being named (see StartNaming) -->
+        <Border x:Name="NameBar" Visibility="Collapsed" Background="{DynamicResource TileBrush}" CornerRadius="10" Padding="10,0,4,0" Height="32">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                           Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                <TextBox x:Name="LabelBox" Margin="22,0,8,0" MaxLength="60" Background="Transparent" BorderThickness="0"
+                         Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
+                         VerticalAlignment="Center" FontSize="13"
+                         Text="{Binding NewLabel, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock x:Name="LabelHint" Text="Ad ver, örneğin VPN şifresi" Margin="24,0,0,0" IsHitTestVisible="False" FontSize="13"
+                           Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE7B3;" FontSize="13" Padding="6" ToolTip="Gizlemeyi kaldır, içeriği göster"
+                            Command="{Binding UnhideCommand}"
+                            Visibility="{Binding IsNamingHidden, Converter={StaticResource BoolToVis}}" />
+                    <Button Style="{StaticResource IconButton}" Content="&#xE73E;" FontSize="13" Padding="6" ToolTip="Kaydet (Enter)"
+                            Command="{Binding HideCommand}" />
+                    <Button Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="13" Padding="6" ToolTip="Vazgeç (Esc)"
+                            Command="{Binding CancelNamingCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border x:Name="SearchBar" Background="{DynamicResource TileBrush}" CornerRadius="10" Padding="10,0" Height="32">
             <Grid>
                 <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13"
                            Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" />
-                <TextBox x:Name="SearchBox" Margin="22,0,90,0" Background="Transparent" BorderThickness="0"
+                <TextBox x:Name="SearchBox" Margin="22,0,110,0" Background="Transparent" BorderThickness="0"
                          Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
                          VerticalAlignment="Center" FontSize="13"
                          Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" />
@@ -52,12 +78,20 @@
                                 <StackPanel>
                                     <TextBlock x:Name="DisplayText" Text="{Binding Display}" TextWrapping="Wrap" MaxHeight="36" FontSize="13"
                                                TextTrimming="CharacterEllipsis" />
+                                    <!-- Always the same number of dots: the length is not given away -->
+                                    <TextBlock x:Name="Dots" Text="••••••••" Visibility="Collapsed" FontSize="13" Margin="0,2,0,0"
+                                               Foreground="{DynamicResource OnFillSubBrush}" />
                                     <Image Source="{Binding Thumbnail}" Height="64" HorizontalAlignment="Left"
                                            Visibility="{Binding IsImage, Converter={StaticResource BoolToVis}}" />
                                     <TextBlock x:Name="WhenText" Text="{Binding When}" FontSize="11" Foreground="{DynamicResource SubTextBrush}" Margin="0,3,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
+                                    <Button x:Name="HideButton" Style="{StaticResource IconButton}" Content="&#xE72E;" Padding="6" ToolTip="{Binding HideTip}"
+                                            Visibility="{Binding CanHide, Converter={StaticResource BoolToVis}}"
+                                            Command="{Binding DataContext.StartNamingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
                                     <Button x:Name="PinButton" Style="{StaticResource IconButton}" Content="{Binding PinGlyph}" Padding="6" ToolTip="Sabitle"
+                                            Visibility="{Binding CanUnpin, Converter={StaticResource BoolToVis}}"
                                             Command="{Binding DataContext.TogglePinCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" />
                                     <Button x:Name="RemoveButton" Style="{StaticResource IconButton}" Content="&#xE74D;" Padding="6" ToolTip="Sil"
@@ -75,8 +109,18 @@
                                 <Setter TargetName="Row" Property="Background" Value="{DynamicResource FillBrush}" />
                                 <Setter TargetName="DisplayText" Property="Foreground" Value="{DynamicResource OnFillBrush}" />
                                 <Setter TargetName="WhenText" Property="Foreground" Value="{DynamicResource OnFillSubBrush}" />
+                                <Setter TargetName="HideButton" Property="Foreground" Value="{DynamicResource OnFillBrush}" />
                                 <Setter TargetName="PinButton" Property="Foreground" Value="{DynamicResource OnFillBrush}" />
                                 <Setter TargetName="RemoveButton" Property="Foreground" Value="{DynamicResource OnFillBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsHidden}" Value="{StaticResource True}">
+                                <Setter TargetName="Dots" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="WhenText" Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsNaming}" Value="{StaticResource True}">
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="Row" Property="BorderThickness" Value="1.5" />
+                                <Setter TargetName="Row" Property="Padding" Value="8.5,6.5" />
                             </DataTrigger>
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>

@@ -8,11 +8,17 @@ using Notchwick.Services;
 
 namespace Notchwick.Notch.Tabs;
 
-public class ClipRow(ClipItem item, ImageSource? thumb)
+public class ClipRow(ClipItem item, ImageSource? thumb, bool isNaming)
 {
     public ClipItem Item { get; } = item;
     public bool IsImage => Item.Kind == ClipKind.Image;
-    public string Display => Item.Text?.Trim() ?? "";
+    public string Display => Item.Label ?? Item.Text?.Trim() ?? "";
+    public bool IsHidden => Item.Hidden;
+    public bool CanHide => IsPinned && !IsImage; // only what is kept is worth hiding
+    public bool CanUnpin => !IsHidden;
+    /// <summary>Its name is being typed at the top of the tab.</summary>
+    public bool IsNaming { get; } = isNaming;
+    public string HideTip => IsHidden ? "Adını değiştir veya göster" : "Gizle";
     public ImageSource? Thumbnail { get; } = thumb;
     public string When => Item.CopiedAt.Date == DateTime.Today ? Item.CopiedAt.ToString("HH:mm") : Item.CopiedAt.ToString("d MMM HH:mm");
     public bool IsPinned => Item.Pinned;
@@ -27,6 +33,12 @@ public partial class ClipboardViewModel : ObservableObject
 
     [ObservableProperty] private string _query = "";
     [ObservableProperty] private string _status = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsNaming), nameof(IsNamingHidden))] private ClipItem? _naming;
+    [ObservableProperty] private string _newLabel = "";
+
+    public bool IsNaming => Naming != null;
+    /// <summary>The entry being named is already hidden, so it can also be shown again.</summary>
+    public bool IsNamingHidden => Naming is { Hidden: true };
     public ObservableCollection<ClipRow> Rows { get; } = [];
 
     public ClipboardViewModel(ClipboardService service)
@@ -41,9 +53,10 @@ public partial class ClipboardViewModel : ObservableObject
 
     private void Refresh()
     {
+        if (Naming != null && !_service.History.Items.Any(i => i.Id == Naming.Id && i.Pinned)) Naming = null; // deleted or unpinned meanwhile
         Rows.Clear();
         foreach (var item in _service.History.Search(Query))
-            Rows.Add(new ClipRow(item, item.ImageFile != null ? Thumb(item.ImageFile) : null));
+            Rows.Add(new ClipRow(item, item.ImageFile != null ? Thumb(item.ImageFile) : null, item.Id == Naming?.Id));
     }
 
     private ImageSource? Thumb(string file)
@@ -57,8 +70,43 @@ public partial class ClipboardViewModel : ObservableObject
     [RelayCommand]
     private void Copy(ClipRow row)
     {
-        Status = _service.CopyToClipboard(row.Item) ? "Kopyalandı" : "Pano meşgul, tekrar dene";
+        var copied = row.IsHidden ? $"Kopyalandı ({ClipboardService.HiddenLifetime.TotalSeconds:0} sn)" : "Kopyalandı";
+        Status = _service.CopyToClipboard(row.Item) ? copied : "Pano meşgul, tekrar dene";
         _statusTimer.Stop(); _statusTimer.Start();
+    }
+
+    /// <summary>Opens the name box for an entry; pressing its button again closes it.</summary>
+    [RelayCommand]
+    private void StartNaming(ClipRow row)
+    {
+        if (Naming?.Id == row.Item.Id) { CancelNaming(); return; }
+        NewLabel = row.Item.Label ?? "";
+        Naming = row.Item;
+        Refresh();
+    }
+
+    [RelayCommand]
+    private void Hide()
+    {
+        if (Naming is not { } item) return;
+        Naming = null;
+        _service.History.Hide(item.Id, NewLabel);
+    }
+
+    [RelayCommand]
+    private void Unhide()
+    {
+        if (Naming is not { } item) return;
+        Naming = null;
+        _service.History.Unhide(item.Id);
+    }
+
+    [RelayCommand]
+    private void CancelNaming()
+    {
+        if (Naming == null) return;
+        Naming = null;
+        Refresh();
     }
 
     [RelayCommand] private void TogglePin(ClipRow row) => _service.History.TogglePin(row.Item.Id);

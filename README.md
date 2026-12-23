@@ -116,6 +116,8 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 
 - Kopyalanan metinler ve görseller listelenir; tıklayınca tekrar panoya kopyalanır.
 - Arama, sabitleme ve silme. Sabitlenen öğeler sınır dolsa da silinmez.
+- **Gizli öğeler:** Sabitlenen bir metne kilit simgesiyle ad verilir; listede içeriği yerine adı görünür. Tıklayınca
+  içerik ekrana gelmeden kopyalanır ve 30 saniye sonra panodan silinir.
 - Geçmiş sınırı ayarlanabilir (varsayılan 200 öğe).
 - Parola yöneticilerinden kopyalanan içerik **kaydedilmez** (bkz. [Gizlilik](#gizlilik-ve-güvenlik)).
 
@@ -280,6 +282,9 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
   bir hesap ya da bilgisayar açamaz.
 - **Parolalar kaydedilmez.** Parola yöneticilerinin işaretlediği pano içeriği
   (`ExcludeClipboardContentFromMonitorProcessing`) geçmişe hiç alınmaz.
+- **Gizli öğeler ekranda görünmez.** Kopyalandıklarında Windows'un pano geçmişine (<kbd>Win</kbd> + <kbd>V</kbd>)
+  ve bulut eşitlemesine alınmamaları istenir. Aramada yalnızca adlarıyla bulunurlar. Oturumunuz açıkken
+  bilgisayarın başına geçen biri yine de kopyalayabilir.
 - **Ayarlarınız geri gelir.** Bildirim baloncuklarını gizleme seçeneği, değiştirdiği Windows ayarlarının
   önce bir yedeğini alır. Seçenek kapatıldığında, uygulama kapandığında ve bir çökmeden sonraki ilk
   açılışta asıl ayarlar geri yüklenir.
