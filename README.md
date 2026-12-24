@@ -149,6 +149,9 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 <img src="docs/images/settings.png" alt="Notchwick ayarlar sekmesi" width="560">
 
 - Tema seçimi (bkz. [Temalar](#temalar)).
+- **Görev çubuğunu temaya uydur:** Windows görev çubuğu temanın rengini alır. Bunun için Windows'un modu da temaya
+  uyar: Açık ve Sepya'da açık, diğerlerinde koyu olur; Başlat menüsü ve bildirim merkezi de değişir, uygulamalar
+  değişmez. Kapatınca veya Notchwick'ten çıkınca eski görünüm döner.
 - Windows ile başlatma.
 - Pano geçmişi sınırı ve geçmişi temizleme.
 - Windows bildirim baloncuklarını gizleme ve ses göstergesini notch'ta gösterme.
@@ -267,6 +270,7 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 | Medya | `GlobalSystemMediaTransportControlsSessionManager` |
 | Bildirimler | `UserNotificationListener` |
 | Pano | `AddClipboardFormatListener` |
+| Görev çubuğu rengi | `SetWindowCompositionAttribute` (belgelenmemiş) |
 | Ses düzeyi ve sessize alma | `IAudioEndpointVolume`, ses oturumları |
 | Wi-Fi ve Bluetooth | `Windows.Devices.Radios` |
 | Parlaklık | WMI `WmiMonitorBrightnessMethods` |
@@ -286,8 +290,8 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 - **Gizli öğeler ekranda görünmez.** Kopyalandıklarında Windows'un pano geçmişine (<kbd>Win</kbd> + <kbd>V</kbd>)
   ve bulut eşitlemesine alınmamaları istenir. Aramada yalnızca adlarıyla bulunurlar. Oturumunuz açıkken
   bilgisayarın başına geçen biri yine de kopyalayabilir.
-- **Ayarlarınız geri gelir.** Bildirim baloncuklarını gizleme seçeneği, değiştirdiği Windows ayarlarının
-  önce bir yedeğini alır. Seçenek kapatıldığında, uygulama kapandığında ve bir çökmeden sonraki ilk
+- **Ayarlarınız geri gelir.** Bildirim baloncuklarını gizleme ve görev çubuğunu temaya uydurma seçenekleri,
+  değiştirdikleri Windows ayarlarının önce bir yedeğini alır. Seçenek kapatıldığında, uygulama kapandığında ve bir çökmeden sonraki ilk
   açılışta asıl ayarlar geri yüklenir.
 - **Kendi kendini sınırlar.** Hata günlüğü 1 MB'ı geçince eskisinin yerine yenisi başlar; disk dolmaz.
 

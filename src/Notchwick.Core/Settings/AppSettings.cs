@@ -13,6 +13,8 @@ public class AppSettings
     public bool HideWindowsBanners { get; set; }
     /// <summary>Volume keys show the level in the notch instead of the Windows indicator.</summary>
     public bool VolumeOsd { get; set; } = true;
+    /// <summary>The Windows taskbar takes a shade of the theme.</summary>
+    public bool TintTaskbar { get; set; }
     public int ClipboardLimit { get; set; } = 200;
     /// <summary>A key of ThemeCatalog. A string, so an unknown value cannot make the whole file unreadable.</summary>
     public string? Theme { get; set; } = Themes.ThemeCatalog.Default;

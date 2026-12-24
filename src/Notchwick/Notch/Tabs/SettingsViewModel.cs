@@ -16,12 +16,14 @@ public partial class SettingsViewModel : ObservableObject
     private readonly StartupService _startup;
     private readonly ClipboardService _clipboard;
     private readonly BannerService _banners;
+    private readonly TaskbarTintService? _taskbar;
     private bool _loading;
 
     [ObservableProperty] private bool _startWithWindows;
     [ObservableProperty] private string? _startupError;
     [ObservableProperty] private bool _hideBanners;
     [ObservableProperty] private bool _volumeOsd;
+    [ObservableProperty] private bool _tintTaskbar;
 
     [ObservableProperty] private double _clipboardLimit;
     [ObservableProperty] private int _clipboardCount;
@@ -49,13 +51,14 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _themeName = "";
 
     public SettingsViewModel(AppSettings settings, SettingsStore store, StartupService startup, ClipboardService clipboard,
-        HotkeyService? hotkeys, BannerService banners)
+        HotkeyService? hotkeys, BannerService banners, TaskbarTintService? taskbar)
     {
         _settings = settings;
         _store = store;
         _startup = startup;
         _clipboard = clipboard;
         _banners = banners;
+        _taskbar = taskbar;
         HotkeyRows = Notchwick.Core.Settings.Hotkeys.Defaults
             .Select(h => new HotkeyRow(NameOf(h.Action), h.Display, hotkeys?.IsAvailable(h) == true)).ToList();
         _disarm.Tick += (_, _) => { _disarm.Stop(); ClearArmed = false; };
@@ -71,6 +74,7 @@ public partial class SettingsViewModel : ObservableObject
         StartWithWindows = _startup.IsEnabled;
         HideBanners = _banners.IsActive;
         VolumeOsd = _settings.VolumeOsd;
+        TintTaskbar = _settings.TintTaskbar;
         StartupError = null;
         ClipboardLimit = SettingsRules.ClipboardLimit(_settings.ClipboardLimit);
         ClipboardCount = _clipboard.History.Items.Count(i => !i.Pinned);
@@ -104,6 +108,14 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (_loading) return;
         _settings.VolumeOsd = value;
+        Save();
+    }
+
+    partial void OnTintTaskbarChanged(bool value)
+    {
+        if (_loading) return;
+        _taskbar?.SetEnabled(value);
+        _settings.TintTaskbar = value;
         Save();
     }
 

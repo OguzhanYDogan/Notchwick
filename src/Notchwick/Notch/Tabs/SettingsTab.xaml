@@ -177,14 +177,21 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding TintTaskbar}" Margin="0,4,0,3"
+                          ToolTip="Windows görev çubuğu temanın rengini alır. Açık ve Sepya temalarında Windows açık moda geçer; Başlat menüsü ve bildirim merkezi de açık renk olur. Notchwick kapanınca eski görünüm geri gelir.">
+                    <TextBlock Text="Görev çubuğunu temaya uydur" FontSize="13" />
+                </CheckBox>
             </StackPanel>
         </Border>
 
         <Border Grid.Row="2" Style="{StaticResource Card}">
             <DockPanel LastChildFill="False">
-                <!-- Clear button sits alone in the card's bottom-right corner -->
-                <Button DockPanel.Dock="Bottom" Style="{StaticResource RowButton}" HorizontalAlignment="Right"
-                        Margin="0,0,-8,-6" Command="{Binding ClearClipboardCommand}">
+                <!-- Bottom row: the count on the left, the clear button in the corner -->
+                <Grid DockPanel.Dock="Bottom" Margin="0,0,-8,-6">
+                <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center"
+                           Text="{Binding ClipboardCount, StringFormat={}{0} öğe kayıtlı}" />
+                <Button Style="{StaticResource RowButton}" HorizontalAlignment="Right"
+                        ToolTip="Sabitlenenler silinmez" Command="{Binding ClearClipboardCommand}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="13"
                                    Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -202,6 +209,7 @@
                         </TextBlock>
                     </StackPanel>
                 </Button>
+                </Grid>
 
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Text="Pano" Style="{StaticResource CardTitle}" />
@@ -215,8 +223,6 @@
                             Minimum="{Binding ClipboardLimitMin}" Maximum="{Binding ClipboardLimitMax}"
                             TickFrequency="{Binding ClipboardLimitStep}" IsSnapToTickEnabled="True"
                             Value="{Binding ClipboardLimit, Delay=500}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                               Text="{Binding ClipboardCount, StringFormat={}{0} öğe kayıtlı · sabitlenenler silinmez}" />
                 </StackPanel>
             </DockPanel>
         </Border>
