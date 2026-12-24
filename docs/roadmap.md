@@ -35,6 +35,8 @@ Sonra ele alınacak fikirler ve notlar. Her madde, başlanmadan önce ayrıca ta
 
 ## Diğer
 
+- **Saydam görev çubuğu:** Windows 11 kendi yarı saydam katmanını rengin üstüne çizer; dışarıdan yalnızca renk
+  verilebiliyor. Tam saydamlık, Gezgin'in içine kod yerleştirmeyi gerektirdiği için yapılmadı.
 - **Yüzen görev çubuğu:** Windows görev çubuğunun yerine ekranın altında ortalanmış, yuvarlak bir çubuk.
 - Birden çok monitör desteği.
 - Kısayolların ayarlardan değiştirilebilmesi.

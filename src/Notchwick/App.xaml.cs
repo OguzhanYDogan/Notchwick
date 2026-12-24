@@ -94,7 +94,9 @@ public partial class App : Application
         Banners = new BannerService();
         Banners.RecoverIfNeeded();
         if (Settings.HideWindowsBanners) Banners.SetActive(true);
-        _settingsVm = new SettingsViewModel(Settings, SettingsStore, startup, Clipboard, Hotkeys, Banners);
+        try { TaskbarTint = new TaskbarTintService(Settings.TintTaskbar, new WindowsModeService(Log.Folder)); }
+        catch (Exception ex) { Log.Error("taskbar.init", ex); }
+        _settingsVm = new SettingsViewModel(Settings, SettingsStore, startup, Clipboard, Hotkeys, Banners, TaskbarTint);
 
         try
         {
@@ -288,6 +290,7 @@ public partial class App : Application
     public static VolumeKeyHook? VolumeKeys { get; private set; }
     public static FullscreenService? Fullscreen { get; private set; }
     public static BannerService? Banners { get; private set; }
+    public static TaskbarTintService? TaskbarTint { get; private set; }
 
     /// <summary>Starts/stops per-tab polling so nothing ticks while the notch is closed.</summary>
     private void OnExpandedChanged(bool expanded)
@@ -357,7 +360,7 @@ public partial class App : Application
     {
         // First what must not be missed: Windows' own banners and the clipboard history. One failing step must
         // not keep the others from running.
-        IDisposable?[] parts = [Banners, Clipboard, _quit, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
+        IDisposable?[] parts = [Banners, Clipboard, TaskbarTint, _quit, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
             MediaOnScreen, _tray, _singleInstance, _legacyInstance];
         foreach (var part in parts)
         {
