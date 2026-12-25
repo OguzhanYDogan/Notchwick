@@ -47,8 +47,6 @@ public partial class MediaTab : UserControl
         _vm = vm;
         DataContext = vm;
         UpdatePlayGlyph();
-        // Same press-and-drag + eased movement + wheel as the control panel sliders; no rounded clip.
-        Notchwick.Controls.SmoothSlider.Attach(AppVolumeSlider, cornerRadius: 0);
         HookSeekBar();
         BuildSleeve();
         UpdateCover();

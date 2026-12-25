@@ -13,8 +13,7 @@ namespace Notchwick.Notch.Tabs;
 
 public partial class CalendarTab : UserControl
 {
-    private const double CellHeight = 24, RingSize = 28, NumberHeight = 62;
-    private static readonly Duration RingSlide = new(TimeSpan.FromMilliseconds(260));
+    private const double RingSize = 28, NumberHeight = 62;
 
     private readonly CalendarViewModel _vm;
 
@@ -23,6 +22,7 @@ public partial class CalendarTab : UserControl
         InitializeComponent();
         DataContext = _vm = vm;
         ApplyAccent();
+        ThemeService.Changed += ApplyAccent;
 
         IsVisibleChanged += (_, e) => { if (e.NewValue is true) { ApplyAccent(); vm.Refresh(); } };
         vm.PropertyChanged += OnVmChanged;
@@ -30,6 +30,12 @@ public partial class CalendarTab : UserControl
         vm.SelectionMoved += OnSelectionMoved;
         vm.MonthShown += () => PlaceRingAfterLayout();
         vm.Days.CollectionChanged += (_, _) => PlaceRingAfterLayout();
+        DaysArea.Place = PlaceLens;
+        DaysArea.Drawn += () =>
+        {
+            Canvas.SetLeft(SelectionRing, DaysArea.Pill.Center.X - RingSize / 2);
+            Canvas.SetTop(SelectionRing, DaysArea.Pill.Center.Y - RingSize / 2);
+        };
         DaysGrid.SizeChanged += (_, _) => PlaceRing(animate: false);
 
         // Text boxes: the notch takes keyboard focus only when one is clicked.
@@ -48,17 +54,14 @@ public partial class CalendarTab : UserControl
         UpdateEmpty();
     }
 
-    /// <summary>Windows accent colour (re-read each time the tab is shown, in case it was changed).</summary>
+    /// <summary>The Windows accent colour, for the tab's own brushes and the events that use it.</summary>
     private void ApplyAccent()
     {
         var theme = ThemeService.Current;
-        var accent = ThemeService.Visible(AccentColor.Read(ThemeService.ToColor(theme.Accent), theme.IsLight));
-        var hex = ThemeService.ToHex(accent);
-        // Today's number sits on the accent: dark as long as it reads well there, otherwise white.
-        const string dark = "#141414", light = "#FFFFFF";
-        var onAccent = Contrast.Ratio(dark, hex) >= 4.5 || Contrast.Ratio(dark, hex) >= Contrast.Ratio(light, hex) ? dark : light;
-        Resources["CalOnAccent"] = new SolidColorBrush(ThemeService.ToColor(onAccent));
-        Resources["CalTodayDot"] = new SolidColorBrush(ThemeService.ToColor(theme.IsLight ? onAccent : theme.Text));
+        var accent = ThemeService.ToColor(ThemeService.Accent.Color);
+        var onAccent = ThemeService.ToColor(ThemeService.Accent.On);
+        Resources["CalOnAccent"] = new SolidColorBrush(onAccent);
+        Resources["CalTodayDot"] = new SolidColorBrush(theme.IsLight ? onAccent : ThemeService.ToColor(theme.Text));
         Resources["CalAccent"] = new SolidColorBrush(accent);
         Resources["CalAccentSoft"] = new SolidColorBrush(Color.FromArgb(0x38, accent.R, accent.G, accent.B));
         _vm.SetAccent(accent);
@@ -175,24 +178,19 @@ public partial class CalendarTab : UserControl
 
     private void PlaceRing(bool animate)
     {
+        if (!animate) DaysArea.Reset();
+        DaysArea.Move();
+    }
+
+    private void PlaceLens()
+    {
         var index = _vm.Days.ToList().FindIndex(d => d.Date == _vm.SelectedDate);
-        var cellWidth = DaysGrid.ActualWidth / 7;
-        if (index < 0 || cellWidth <= 0) { SelectionRing.Visibility = Visibility.Collapsed; return; }
-        SelectionRing.Visibility = Visibility.Visible;
-        var left = index % 7 * cellWidth + (cellWidth - RingSize) / 2;
-        var top = index / 7 * CellHeight + (CellHeight - RingSize) / 2;
-        if (!animate)
-        {
-            SelectionRing.BeginAnimation(Canvas.LeftProperty, null);
-            SelectionRing.BeginAnimation(Canvas.TopProperty, null);
-            Canvas.SetLeft(SelectionRing, left);
-            Canvas.SetTop(SelectionRing, top);
-            return;
-        }
-        var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
-        // Animations start from the current (possibly mid-slide) position, so quick clicks stay smooth.
-        SelectionRing.BeginAnimation(Canvas.LeftProperty, new DoubleAnimation(left, RingSlide) { EasingFunction = ease });
-        SelectionRing.BeginAnimation(Canvas.TopProperty, new DoubleAnimation(top, RingSlide) { EasingFunction = ease });
+        double cellWidth = DaysGrid.ActualWidth / 7, cellHeight = DaysGrid.ActualHeight / Math.Max(1, _vm.Days.Count / 7);
+        var pill = DaysArea.Pill;
+        (pill.HalfWidth, pill.HalfHeight, pill.Visible) = (RingSize / 2, RingSize / 2, index >= 0 && cellWidth > 0);
+        SelectionRing.Visibility = pill.Visible ? Visibility.Visible : Visibility.Collapsed;
+        if (pill.Visible)
+            pill.MoveTo(DaysGrid.Margin.Left + (index % 7 + 0.5) * cellWidth, DaysGrid.Margin.Top + (index / 7 + 0.5) * cellHeight);
     }
 
     // ---- big day number ----

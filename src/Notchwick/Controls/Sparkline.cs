@@ -3,7 +3,7 @@ using System.Windows.Media;
 
 namespace Notchwick.Controls;
 
-/// <summary>Minimal line + soft fill chart for 0..100 values, oldest on the left.</summary>
+/// <summary>Minimal line + soft fill chart for 0..100 values, oldest on the left; a glowing dot marks the latest.</summary>
 public class Sparkline : FrameworkElement
 {
     public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(
@@ -16,6 +16,8 @@ public class Sparkline : FrameworkElement
 
     public IReadOnlyList<double>? Values { get => (IReadOnlyList<double>?)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
     public Brush Stroke { get => (Brush)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
+
+    private const double DotRadius = 2.5;
 
     /// <summary>Number of slots across the width; fewer values start from the right.</summary>
     public int Capacity { get; set; } = 60;
@@ -53,5 +55,10 @@ public class Sparkline : FrameworkElement
         var pen = new Pen(Stroke, 1.5) { LineJoin = PenLineJoin.Round };
         pen.Freeze();
         dc.DrawGeometry(null, pen, line);
+
+        var last = P(v.Count - 1);
+        last.Offset(-DotRadius, 0); // inside the chart
+        dc.DrawEllipse(fill, null, last, DotRadius * 2.4, DotRadius * 2.4);
+        dc.DrawEllipse(Stroke, null, last, DotRadius, DotRadius);
     }
 }

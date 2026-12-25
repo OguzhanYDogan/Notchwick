@@ -45,7 +45,8 @@ ortasındaki tek bir yere toplar.
   animasyonla açılır, uzaklaşınca kendiliğinden kapanır.
 - **Odak çalmaz.** Notch'a tıklamak, o an yazdığınız penceredeki imleci kaybettirmez.
 - **Tam ekranda kaybolur.** Oyun ya da video tam ekrana geçince notch su damlası gibi yukarı çekilip gizlenir.
-- **Rengi size kalmış.** Yedi temadan biri seçilir; takvim, Windows'un vurgu rengini izler.
+- **Rengi size kalmış.** Yedi temadan biri seçilir; çubuklar, anahtarlar, açık düğmeler ve
+  takvim Windows'un vurgu rengini izler.
 
 ---
 
@@ -152,6 +153,11 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 - **Görev çubuğunu temaya uydur:** Windows görev çubuğu temanın rengini alır. Bunun için Windows'un modu da temaya
   uyar: Açık ve Sepya'da açık, diğerlerinde koyu olur; Başlat menüsü ve bildirim merkezi de değişir, uygulamalar
   değişmez. Kapatınca veya Notchwick'ten çıkınca eski görünüm döner.
+- Yatay kaydırıcıların ve anahtarların tutamağı ile seçili sekmenin, günün, cihazın ve güç modunun üstündeki mercek
+  camdan: altlarındakini büker, hareket ederken ışığı renklerine ayırır. Windows'ta animasyonlar kapalıysa hareket
+  etmezler.
+- **Arkadaki ekranı camda kır:** Açık notch, arkasındaki ekranı cam gibi büker. Görüntü açılırken bir kez alınır,
+  sonradan değişenleri izlemez.
 - Windows ile başlatma.
 - Pano geçmişi sınırı ve geçmişi temizleme.
 - Windows bildirim baloncuklarını gizleme ve ses göstergesini notch'ta gösterme.
@@ -244,6 +250,7 @@ Notchwick/
 │  ├─ Notchwick/              WPF uygulaması
 │  │  ├─ Notch/                notch penceresi, açılma animasyonu, sekme çubuğu
 │  │  │  └─ Tabs/              her sekme: XAML + ViewModel
+│  │  ├─ Effects/              cam gölgelendiricileri (HLSL) ve derleme betiği
 │  │  ├─ Services/             Windows ile konuşan katman (medya, ses, pano, bildirim…)
 │  │  ├─ Interop/              Win32 ve COM tanımları
 │  │  └─ Themes/               ortak stiller: düğmeler, kaydırıcılar, yazı tipleri
@@ -293,6 +300,8 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 - **Ayarlarınız geri gelir.** Bildirim baloncuklarını gizleme ve görev çubuğunu temaya uydurma seçenekleri,
   değiştirdikleri Windows ayarlarının önce bir yedeğini alır. Seçenek kapatıldığında, uygulama kapandığında ve bir çökmeden sonraki ilk
   açılışta asıl ayarlar geri yüklenir.
+- **Ekran görüntüsü saklanmaz.** Cam görünümü için notch açılırken (ya da bu seçenek açılınca) yalnızca arkasında kalan alanın görüntüsü alınır;
+  bellekte durur, diske yazılmaz ve notch kapanınca bırakılır. Ayarlardan kapatılabilir.
 - **Kendi kendini sınırlar.** Hata günlüğü 1 MB'ı geçince eskisinin yerine yenisi başlar; disk dolmaz.
 
 ---

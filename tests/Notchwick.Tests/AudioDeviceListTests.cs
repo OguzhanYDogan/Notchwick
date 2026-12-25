@@ -71,4 +71,46 @@ public class AudioDeviceListTests
         list.Replace([Out("2", "Speakers (Realtek)"), Out("1", "Kulaklık (Realtek)")], null, null);
         Assert.Equal(["1", "2"], list.Outputs.Select(d => d.Id));
     }
+
+    [Theory]
+    [InlineData("Kulaklık (G20 Pro)", "Kulaklık", "G20 Pro")]
+    [InlineData("Speakers (2- Realtek(R) Audio)", "Speakers", "2- Realtek(R) Audio")]
+    [InlineData("Hoparlör", "Hoparlör", "")]
+    [InlineData("Mic (bad", "Mic (bad", "")]
+    [InlineData("(G20 Pro)", "(G20 Pro)", "")]
+    public void Name_splits_into_title_and_detail(string name, string title, string detail)
+    {
+        var device = Out("1", name);
+        Assert.Equal((title, detail), (device.Title, device.Detail));
+    }
+
+    [Theory]
+    [InlineData(1u, false, DeviceForm.Speakers)]
+    [InlineData(3u, false, DeviceForm.Headphones)]
+    [InlineData(5u, false, DeviceForm.Headphones)]
+    [InlineData(5u, true, DeviceForm.Microphone)] // the microphone of a headset
+    [InlineData(9u, false, DeviceForm.Screen)]
+    [InlineData(null, false, DeviceForm.Speakers)]
+    [InlineData(null, true, DeviceForm.Microphone)]
+    public void Form_follows_the_windows_form_factor(uint? factor, bool input, DeviceForm form)
+        => Assert.Equal(form, AudioDevice.FormOf(factor, input));
+
+    [Fact]
+    public void Headset_that_reports_itself_as_speakers_is_known_by_its_name()
+    {
+        Assert.Equal(DeviceForm.Headphones, AudioDevice.FormOf(1, false, "Kulaklık (G20 Pro)"));
+        Assert.Equal(DeviceForm.Microphone, AudioDevice.FormOf(4, true, "Microphone (USB Headset)"));
+    }
+
+    [Fact]
+    public void Choosing_moves_the_mark_within_its_own_kind()
+    {
+        var list = new AudioDeviceList();
+        list.Replace([new("a", "A", false, false), new("b", "B", false, false), new("m", "M", true, false)], "a", "m");
+        list.Choose("b");
+        Assert.Equal(["b"], list.Outputs.Where(d => d.IsDefault).Select(d => d.Id));
+        Assert.Equal(["m"], list.Inputs.Where(d => d.IsDefault).Select(d => d.Id));
+        list.Choose("gone");
+        Assert.Equal(["b"], list.Outputs.Where(d => d.IsDefault).Select(d => d.Id));
+    }
 }

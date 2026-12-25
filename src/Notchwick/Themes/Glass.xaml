@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:controls="clr-namespace:Notchwick.Controls">
     <!-- Real boolean for Tag triggers: Value="True" would stay a string and never match a bound bool -->
     <sys:Boolean x:Key="True">True</sys:Boolean>
     <!-- Colours come from the chosen theme: see ThemeService. Refer to them with DynamicResource. -->
@@ -35,62 +36,149 @@
         </Setter>
     </Style>
 
-    <!-- Tab icon in the notch's tab bar; Tag="True" marks the selected one -->
+    <!-- Tab icon in the notch's tab bar; Tag="True" marks the selected one. No box on hover: only the icon lights up. -->
     <Style x:Key="TabButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
         <Setter Property="Width" Value="34" />
         <Setter Property="Height" Value="28" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="Tag" Value="{StaticResource True}">
                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource BrightBrush}" />
+            </Trigger>
         </Style.Triggers>
     </Style>
 
-    <!-- Thin horizontal slider: filled part in text color, round thumb -->
-    <Style x:Key="GlassSlider" TargetType="Slider">
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="IsMoveToPointEnabled" Value="True" />
+    <!-- A surface on the notch's glass: a thin shade with a lit edge. Not a second sheet of glass: that would muddy both. -->
+    <Style x:Key="GlassTile" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource GlassTileBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource TileRadius}" />
+    </Style>
+
+    <!-- A raised piece of glass, for controls -->
+    <Style x:Key="RaisedGlass" TargetType="controls:GlassPanel">
+        <Setter Property="Background" Value="{DynamicResource GlassTileBrush}" />
+        <Setter Property="BodyEdge" Value="{DynamicResource GlassBodyEdgeBrush}" />
+    </Style>
+
+    <!-- Horizontal: a thin line with a glass bead. The lens host is 16 px wider on each side so the bead fits at both ends. -->
+    <Style TargetType="controls:GlassSlider">
         <Setter Property="Minimum" Value="0" />
         <Setter Property="Maximum" Value="100" />
-        <Setter Property="Height" Value="20" />
+        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="Slider">
-                    <Grid VerticalAlignment="Center">
-                        <Border Height="4" CornerRadius="2" Background="{DynamicResource Overlay33Brush}" />
-                        <Track x:Name="PART_Track">
-                            <Track.DecreaseRepeatButton>
-                                <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
-                                    <RepeatButton.Template>
-                                        <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4" CornerRadius="2" Background="{DynamicResource TextBrush}" />
-                                        </ControlTemplate>
-                                    </RepeatButton.Template>
-                                </RepeatButton>
-                            </Track.DecreaseRepeatButton>
-                            <Track.IncreaseRepeatButton>
-                                <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
-                                    <RepeatButton.Template>
-                                        <ControlTemplate TargetType="RepeatButton">
-                                            <Border Background="Transparent" />
-                                        </ControlTemplate>
-                                    </RepeatButton.Template>
-                                </RepeatButton>
-                            </Track.IncreaseRepeatButton>
-                            <Track.Thumb>
-                                <Thumb Width="14" Height="14" Focusable="False">
-                                    <Thumb.Template>
-                                        <ControlTemplate TargetType="Thumb">
-                                            <Ellipse Fill="{DynamicResource TextBrush}" />
-                                        </ControlTemplate>
-                                    </Thumb.Template>
-                                </Thumb>
-                            </Track.Thumb>
-                        </Track>
+                <ControlTemplate TargetType="controls:GlassSlider">
+                    <Grid Background="Transparent" Height="26">
+                        <controls:LensHost x:Name="PART_Lens" Margin="-16,0">
+                            <Border Margin="16,0" Height="4" CornerRadius="2" Background="{DynamicResource Overlay33Brush}" VerticalAlignment="Center" />
+                            <Border x:Name="PART_Fill" Margin="16,0" Height="4" CornerRadius="2" Background="{DynamicResource AccentBrush}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            <Ellipse x:Name="PART_Plain" Width="12" Height="12" Fill="{DynamicResource TextBrush}" Visibility="Collapsed"
+                                     HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        </controls:LensHost>
                     </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <!-- Vertical: a tall glass capsule that fills from the bottom, the value on top and the icon (Tag) at the bottom -->
+            <Trigger Property="Orientation" Value="Vertical">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="controls:GlassSlider">
+                            <Grid>
+                            <controls:GlassPanel Style="{StaticResource RaisedGlass}" CornerRadius="29" />
+                            <!-- The body inside the glass ring; clipped to its round shape in code -->
+                            <controls:LensHost x:Name="PART_Lens" Margin="4">
+                                <Border x:Name="PART_Fill" Background="{DynamicResource AccentBrush}" VerticalAlignment="Bottom" />
+                                <TextBlock x:Name="Value" Text="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:0}}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextBrush}" />
+                                <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}" FontSize="18"
+                                           HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,11" Foreground="{DynamicResource TextBrush}" />
+                                <!-- Second copies for on the fill, clipped (in code) to the part it covers -->
+                                <TextBlock x:Name="PART_ValueOnFill" Text="{Binding Text, ElementName=Value}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource OnAccentBrush}" />
+                                <TextBlock x:Name="PART_IconOnFill" Text="{Binding Text, ElementName=Icon}" FontFamily="{StaticResource IconFont}" FontSize="18"
+                                           HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,11" Foreground="{DynamicResource OnAccentBrush}" />
+                            </controls:LensHost>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+            <!-- Not for the horizontal one: a track that cannot be skipped through still shows its progress -->
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="Orientation" Value="Vertical" />
+                    <Condition Property="IsEnabled" Value="False" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Opacity" Value="0.4" />
+            </MultiTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Pill switch with a glass knob. The lens host is 4 px wider on each side (whole pixels at 125 % too).
+         The track is thinner than the knob, so there is an edge for the glass to bend. -->
+    <Style TargetType="controls:GlassSwitch">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:GlassSwitch">
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter VerticalAlignment="Center" />
+                        <controls:LensHost x:Name="PART_Lens" Grid.Column="1" Width="48" Height="28" Margin="4,-4,-4,-4">
+                            <Border Margin="4,11.5" CornerRadius="2.5" Background="{DynamicResource Overlay33Brush}" />
+                            <Border x:Name="PART_On" Margin="4,11.5" CornerRadius="2.5" Background="{DynamicResource AccentBrush}" Opacity="0" />
+                            <Border Margin="4,11.5" CornerRadius="2.5" BorderThickness="1" BorderBrush="{DynamicResource GlassEdgeBrush}" />
+                            <!-- The plain knob, for where there is no glass -->
+                            <Border x:Name="PART_Plain" Width="24" Height="16" CornerRadius="8" Background="{DynamicResource SwitchKnobBrush}" Visibility="Collapsed"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        </controls:LensHost>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Small glass button -->
+    <Style x:Key="GlassButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Style="{StaticResource GlassTile}" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.35" />
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GlassTileHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Overlay33Brush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

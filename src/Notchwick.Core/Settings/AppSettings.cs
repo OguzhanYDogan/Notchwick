@@ -15,6 +15,8 @@ public class AppSettings
     public bool VolumeOsd { get; set; } = true;
     /// <summary>The Windows taskbar takes a shade of the theme.</summary>
     public bool TintTaskbar { get; set; }
+    /// <summary>The open notch bends a picture of the desktop behind it, taken each time it opens.</summary>
+    public bool GlassRefraction { get; set; } = true;
     public int ClipboardLimit { get; set; } = 200;
     /// <summary>A key of ThemeCatalog. A string, so an unknown value cannot make the whole file unreadable.</summary>
     public string? Theme { get; set; } = Themes.ThemeCatalog.Default;

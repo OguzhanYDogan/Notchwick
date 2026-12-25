@@ -50,9 +50,13 @@ public partial class AudioViewModel : ObservableObject
 
     private static void Replace(ObservableCollection<AudioDevice> target, IReadOnlyList<AudioDevice> source)
     {
-        if (target.SequenceEqual(source)) return;
-        target.Clear();
-        foreach (var d in source) target.Add(d);
+        // Row by row: only rows that differ are built anew.
+        for (var i = 0; i < source.Count; i++)
+        {
+            if (i == target.Count) target.Add(source[i]);
+            else if (target[i] != source[i]) target[i] = source[i];
+        }
+        while (target.Count > source.Count) target.RemoveAt(target.Count - 1);
     }
 
     partial void OnOutputVolumeChanged(double value) { if (!_syncing) _audio.OutputVolume = (float)(value / 100); }

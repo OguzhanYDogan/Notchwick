@@ -61,12 +61,13 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <!-- Swipe left to delete: the row slides off a trash icon that stays put, and its ring fills with the distance -->
+                    <!-- Swipe left to delete: the row slides off a trash icon that stays put, and its ring fills with the distance.
+                         The row is see-through, so the icon is clipped to the part it has uncovered. -->
                     <Grid Margin="0,0,4,6" Background="Transparent" ClipToBounds="True"
                           PreviewMouseLeftButtonDown="Swipe_Down" PreviewMouseMove="Swipe_Move"
                           PreviewMouseLeftButtonUp="Swipe_Up" LostMouseCapture="Swipe_Lost"
                           DataContextChanged="Swipe_Reset">
-                        <Grid HorizontalAlignment="Right">
+                        <Grid HorizontalAlignment="Right" Visibility="Hidden">
                             <Grid Width="40" Height="40" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Ellipse Stroke="{DynamicResource Overlay33Brush}" StrokeThickness="2.5" />
                                 <Ellipse Stroke="{DynamicResource SubTextBrush}" StrokeThickness="2.5" StrokeDashArray="0 100"
@@ -79,7 +80,7 @@
                                            Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                         </Grid>
-                    <Border x:Name="Row" Background="{DynamicResource TileBrush}" CornerRadius="10" Padding="10,8">
+                    <Border x:Name="Row" Style="{StaticResource GlassTile}" CornerRadius="14" Padding="11,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -106,7 +107,7 @@
                     </Grid>
                     <DataTemplate.Triggers>
                         <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource TileHoverBrush}" />
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource GlassTileHoverBrush}" />
                             <Setter TargetName="RemoveButton" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </DataTemplate.Triggers>

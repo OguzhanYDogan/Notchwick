@@ -1,6 +1,7 @@
 <UserControl x:Class="Notchwick.Notch.Tabs.CalendarTab"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Notchwick.Controls">
     <UserControl.Resources>
         <!-- Set from code: the Windows accent colour, and what is written on it -->
         <SolidColorBrush x:Key="CalAccent" Color="#FF2B6CDF" />
@@ -17,8 +18,7 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style x:Key="EditTile" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+        <Style x:Key="EditTile" TargetType="Border" BasedOn="{StaticResource GlassTile}">
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="8,0" />
             <Setter Property="Height" Value="30" />
@@ -62,7 +62,7 @@
                 <ItemsControl ItemsSource="{Binding DayEvents}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="Event" Background="{Binding Soft}" CornerRadius="8" Cursor="Hand" Margin="0,0,4,5"
+                            <Border x:Name="Event" Background="{Binding Soft}" BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1" CornerRadius="11" Cursor="Hand" Margin="0,0,4,5"
                                     Tag="{Binding}" MouseLeftButtonUp="Event_Click">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -225,8 +225,9 @@
 
             <!-- Thin line between the weekday letters and the days, with a little room above and below -->
             <Border Grid.Row="2" Height="1" Background="{DynamicResource Overlay26Brush}" Margin="4,3,4,5" />
-            <Grid x:Name="DaysArea" Grid.Row="3" VerticalAlignment="Top">
-                <ItemsControl x:Name="DaysGrid" ItemsSource="{Binding Days}" Focusable="False">
+            <!-- 4 px of room on every side, so the lens fits around the outer days too -->
+            <controls:LensHost x:Name="DaysArea" Grid.Row="3" VerticalAlignment="Top" Margin="-4">
+                <ItemsControl x:Name="DaysGrid" ItemsSource="{Binding Days}" Focusable="False" Margin="4">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <UniformGrid Columns="7" />
@@ -260,11 +261,11 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <!-- Selection ring: one shape that slides to the selected day -->
+                <!-- Selection: a glass lens that slides to the selected day, with a thin ring in the accent colour -->
                 <Canvas IsHitTestVisible="False">
                     <Ellipse x:Name="SelectionRing" Width="28" Height="28" Stroke="{DynamicResource CalAccent}" StrokeThickness="1.5" />
                 </Canvas>
-            </Grid>
+            </controls:LensHost>
         </Grid>
     </Grid>
 </UserControl>

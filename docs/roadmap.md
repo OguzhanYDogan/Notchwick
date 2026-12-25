@@ -23,10 +23,6 @@ Sonra ele alınacak fikirler ve notlar. Her madde, başlanmadan önce ayrıca ta
 - **Notch'u ekran paylaşımından gizlemek:** Ayrı bir ayar olarak. Notch'un penceresinde çalışıp çalışmadığı
   denenmeli; kullanıcının kendi ekran görüntülerinde de görünmez.
 
-## Ses sekmesi
-
-- Giriş ve çıkış bölümlerinde görsel iyileştirme (ayrıntıları beyin fırtınasında belirlenecek).
-
 ## Toplantı göstergesi
 
 - Açık notch'ta sessize alma ve toplantıdan çıkma düğmeleri.

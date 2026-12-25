@@ -1,6 +1,7 @@
 <Window x:Class="Notchwick.Notch.NotchWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Notchwick.Controls"
         Title="Notchwick" Width="560" Height="264"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False"
@@ -8,6 +9,10 @@
     <Border x:Name="Pill" Width="200" Height="13" VerticalAlignment="Top" HorizontalAlignment="Center"
             Background="{DynamicResource BgBrush}" CornerRadius="0,0,7,7" ClipToBounds="True">
         <Grid>
+            <!-- Glass of the open notch: a softened picture of the desktop, bent and tinted by a shader (NotchWindow.Glass.cs) -->
+            <Canvas IsHitTestVisible="False">
+                <Image x:Name="Backdrop" Width="560" Height="264" Stretch="Fill" Opacity="0" Visibility="Collapsed" />
+            </Canvas>
             <!-- Collapsed indicators -->
             <Grid x:Name="Mini" Margin="12,0">
                 <Border x:Name="MiniCover" Width="16" Height="16" CornerRadius="4" HorizontalAlignment="Left"
@@ -94,7 +99,7 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Grid x:Name="OsdBar" Width="110" Height="4" VerticalAlignment="Center">
                         <Border Background="{DynamicResource Overlay33Brush}" CornerRadius="2" />
-                        <Border x:Name="OsdFill" Width="0" Background="{DynamicResource TextBrush}" CornerRadius="2" HorizontalAlignment="Left" />
+                        <Border x:Name="OsdFill" Width="0" Background="{DynamicResource AccentBrush}" CornerRadius="2" HorizontalAlignment="Left" />
                     </Grid>
                     <!-- The level as a bare number; fixed width so the bar does not shift between 9 and 10 -->
                     <TextBlock x:Name="OsdValue" Width="26" FontSize="12.5" TextAlignment="Right" Margin="6,0,0,0"
@@ -110,7 +115,10 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel x:Name="TabBar" Orientation="Horizontal" HorizontalAlignment="Center" />
+                <!-- A glass lens slides to the chosen tab -->
+                <controls:LensHost x:Name="TabLens" HorizontalAlignment="Center">
+                    <StackPanel x:Name="TabBar" Orientation="Horizontal" />
+                </controls:LensHost>
                 <ContentControl x:Name="TabHost" Grid.Row="1" Margin="0,8,0,0" Focusable="False" />
             </Grid>
             </Canvas>

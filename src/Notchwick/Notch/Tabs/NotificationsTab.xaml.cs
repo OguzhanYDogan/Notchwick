@@ -147,6 +147,10 @@ public partial class NotificationsTab : UserControl
         back.Width = SwipeToDelete.Threshold; // fixed: the icon sits where a full swipe uncovers it
         var icon = (Grid)back.Children[0];
         var progress = SwipeToDelete.Progress(offset);
+        // The row is see-through: show only what it has uncovered.
+        var uncovered = Math.Clamp(-offset, 0, back.Width);
+        back.Visibility = uncovered > 0 ? Visibility.Visible : Visibility.Hidden;
+        back.Clip = new RectangleGeometry(new Rect(back.Width - uncovered, 0, uncovered, Math.Max(host.ActualHeight, 1)));
         var ring = (Ellipse)icon.Children[1];
         ring.StrokeDashArray = [progress * RingDash, 100];
         var armed = SwipeToDelete.ShouldDelete(offset);

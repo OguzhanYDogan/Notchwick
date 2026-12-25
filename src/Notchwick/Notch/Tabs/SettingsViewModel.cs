@@ -24,6 +24,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _hideBanners;
     [ObservableProperty] private bool _volumeOsd;
     [ObservableProperty] private bool _tintTaskbar;
+    [ObservableProperty] private bool _glassRefraction;
+
+    /// <summary>Raised after the glass switch is changed and saved.</summary>
+    public event Action? GlassRefractionChanged;
 
     [ObservableProperty] private double _clipboardLimit;
     [ObservableProperty] private int _clipboardCount;
@@ -75,6 +79,7 @@ public partial class SettingsViewModel : ObservableObject
         HideBanners = _banners.IsActive;
         VolumeOsd = _settings.VolumeOsd;
         TintTaskbar = _settings.TintTaskbar;
+        GlassRefraction = _settings.GlassRefraction;
         StartupError = null;
         ClipboardLimit = SettingsRules.ClipboardLimit(_settings.ClipboardLimit);
         ClipboardCount = _clipboard.History.Items.Count(i => !i.Pinned);
@@ -117,6 +122,14 @@ public partial class SettingsViewModel : ObservableObject
         _taskbar?.SetEnabled(value);
         _settings.TintTaskbar = value;
         Save();
+    }
+
+    partial void OnGlassRefractionChanged(bool value)
+    {
+        if (_loading) return;
+        _settings.GlassRefraction = value;
+        Save();
+        GlassRefractionChanged?.Invoke();
     }
 
     public string Version => "v" + AppInfo.Version;

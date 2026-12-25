@@ -1,72 +1,10 @@
 <UserControl x:Class="Notchwick.Notch.Tabs.ControlsTab"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Notchwick.Controls"
              xmlns:power="clr-namespace:Notchwick.Core.Power;assembly=Notchwick.Core">
     <UserControl.Resources>
-        <!-- Tall pill slider: fills from the bottom, value on top, icon at the bottom -->
-        <Style x:Key="VerticalSlider" TargetType="Slider">
-            <Setter Property="Orientation" Value="Vertical" />
-            <Setter Property="Minimum" Value="0" />
-            <Setter Property="Maximum" Value="100" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Slider">
-                        <Border CornerRadius="{StaticResource TileRadius}" Background="{DynamicResource TileBrush}">
-                            <Grid>
-                                <Track x:Name="PART_Track" IsDirectionReversed="False">
-                                    <Track.DecreaseRepeatButton>
-                                        <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
-                                            <RepeatButton.Template>
-                                                <ControlTemplate TargetType="RepeatButton">
-                                                    <Border Background="{DynamicResource FillSoftBrush}" />
-                                                </ControlTemplate>
-                                            </RepeatButton.Template>
-                                        </RepeatButton>
-                                    </Track.DecreaseRepeatButton>
-                                    <Track.IncreaseRepeatButton>
-                                        <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
-                                            <RepeatButton.Template>
-                                                <ControlTemplate TargetType="RepeatButton">
-                                                    <Border Background="Transparent" />
-                                                </ControlTemplate>
-                                            </RepeatButton.Template>
-                                        </RepeatButton>
-                                    </Track.IncreaseRepeatButton>
-                                    <Track.Thumb>
-                                        <Thumb Height="0" Focusable="False">
-                                            <Thumb.Template>
-                                                <ControlTemplate TargetType="Thumb"><Border /></ControlTemplate>
-                                            </Thumb.Template>
-                                        </Thumb>
-                                    </Track.Thumb>
-                                </Track>
-                                <TextBlock x:Name="ValueText" Text="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:0}}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0"
-                                           FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextBrush}" IsHitTestVisible="False" />
-                                <!-- Inverted copy of the label, clipped (in code) to the part the fill covers -->
-                                <TextBlock x:Name="ValueTextDark" Text="{Binding Text, ElementName=ValueText}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0"
-                                           FontSize="13" FontWeight="SemiBold" IsHitTestVisible="False"
-                                           Foreground="{DynamicResource OnFillBrush}" />
-
-                                <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="18"
-                                           HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
-                                           Foreground="{DynamicResource OnFillBrush}" IsHitTestVisible="False" />
-                            </Grid>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.4" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <!-- Quick-settings tile: accent when Tag is True -->
+        <!-- Quick-settings tile: its icon badge and edge take the accent when Tag is True -->
         <Style x:Key="ToggleTile" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="Focusable" Value="False" />
@@ -74,23 +12,23 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" Background="{DynamicResource TileBrush}" CornerRadius="14" Padding="12,9">
+                        <controls:GlassPanel x:Name="Bg" Style="{StaticResource RaisedGlass}" CornerRadius="32" Padding="18,9,12,10">
                             <ContentPresenter />
-                        </Border>
+                        </controls:GlassPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource TileHoverBrush}" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource GlassTileHoverBrush}" />
                             </Trigger>
                             <Trigger Property="Tag" Value="{StaticResource True}">
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource FillBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource OnFillBrush}" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                <Setter TargetName="Bg" Property="BodyEdge" Value="{DynamicResource AccentEdgeBrush}" />
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="Tag" Value="{StaticResource True}" />
                                     <Condition Property="IsMouseOver" Value="True" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource BrightBrush}" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AccentSoftHoverBrush}" />
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -98,11 +36,27 @@
             </Setter>
         </Style>
 
-        <Style x:Key="TileIcon" TargetType="TextBlock">
+        <Style x:Key="TileIcon" TargetType="Label">
             <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="DockPanel.Dock" Value="Top" />
             <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Label">
+                        <Border x:Name="Badge" Width="24" Height="24" CornerRadius="12" Background="{DynamicResource Overlay22Brush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="{StaticResource True}">
+                                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="TileLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12.5" />
@@ -111,11 +65,11 @@
         </Style>
         <Style x:Key="TileSub" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="Opacity" Value="0.8" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
 
-        <!-- Segment of the power-mode switch -->
+        <!-- Segment of the power-mode switch; the lens over it marks the chosen one -->
         <Style x:Key="Segment" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}" />
             <Setter Property="Focusable" Value="False" />
@@ -132,8 +86,8 @@
                                 <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                             </Trigger>
                             <Trigger Property="Tag" Value="{StaticResource True}">
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource FillBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource OnFillBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -152,13 +106,13 @@
         </Grid.ColumnDefinitions>
 
         <Grid>
-            <Slider x:Name="BrightnessSlider" Style="{StaticResource VerticalSlider}" Value="{Binding Brightness}" Tag="&#xE706;"
+            <controls:GlassSlider x:Name="BrightnessSlider" Orientation="Vertical" Value="{Binding Brightness}" Tag="&#xE706;"
                     IsEnabled="{Binding BrightnessSupported}" ToolTip="Parlaklık" />
             <TextBlock Text="Harici&#x0a;ekran" FontSize="10" TextAlignment="Center" Foreground="{DynamicResource SubTextBrush}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                        x:Name="NoBrightness" />
         </Grid>
-        <Slider x:Name="VolumeSlider" Grid.Column="2" Style="{StaticResource VerticalSlider}" Value="{Binding Volume}" Tag="{Binding VolumeGlyph}"
+        <controls:GlassSlider x:Name="VolumeSlider" Grid.Column="2" Orientation="Vertical" Value="{Binding Volume}" Tag="{Binding VolumeGlyph}"
                 IsEnabled="{Binding HasVolume}" ToolTip="Ses" />
 
         <Grid Grid.Column="4">
@@ -179,7 +133,7 @@
 
             <Button Style="{StaticResource ToggleTile}" Tag="{Binding WifiOn}" Command="{Binding ToggleWifiCommand}">
                 <DockPanel>
-                    <TextBlock Style="{StaticResource TileIcon}" Text="&#xE701;" />
+                    <Label Style="{StaticResource TileIcon}" Content="&#xE701;" />
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Style="{StaticResource TileLabel}" Text="Wi-Fi" />
                         <TextBlock Style="{StaticResource TileSub}" Text="{Binding WifiSub}" />
@@ -188,7 +142,7 @@
             </Button>
             <Button Grid.Column="2" Style="{StaticResource ToggleTile}" Tag="{Binding BluetoothOn}" Command="{Binding ToggleBluetoothCommand}">
                 <DockPanel>
-                    <TextBlock Style="{StaticResource TileIcon}" Text="&#xE702;" />
+                    <Label Style="{StaticResource TileIcon}" Content="&#xE702;" />
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Style="{StaticResource TileLabel}" Text="Bluetooth" />
                         <TextBlock Style="{StaticResource TileSub}" Text="{Binding BluetoothSub}" />
@@ -197,7 +151,7 @@
             </Button>
             <Button Grid.Column="4" Style="{StaticResource ToggleTile}" Tag="{Binding NightLightOn}" Command="{Binding ToggleNightLightCommand}">
                 <DockPanel>
-                    <TextBlock Style="{StaticResource TileIcon}" Text="&#xE708;" />
+                    <Label Style="{StaticResource TileIcon}" Content="&#xE708;" />
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Style="{StaticResource TileLabel}" Text="Gece ışığı" />
                         <TextBlock Style="{StaticResource TileSub}" Text="{Binding NightLightSub}" />
@@ -206,7 +160,7 @@
             </Button>
             <Button Grid.Row="2" Style="{StaticResource ToggleTile}" Command="{Binding OpenFocusCommand}">
                 <DockPanel>
-                    <TextBlock Style="{StaticResource TileIcon}" Text="&#xE916;" />
+                    <Label Style="{StaticResource TileIcon}" Content="&#xE916;" />
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Style="{StaticResource TileLabel}" Text="Odaklanma" />
                         <TextBlock Style="{StaticResource TileSub}" Text="Ayarlar" />
@@ -215,7 +169,7 @@
             </Button>
             <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource ToggleTile}" Tag="{Binding Muted}" Command="{Binding ToggleMuteCommand}">
                 <DockPanel>
-                    <TextBlock Style="{StaticResource TileIcon}" Text="&#xE74F;" />
+                    <Label Style="{StaticResource TileIcon}" Content="&#xE74F;" />
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Style="{StaticResource TileLabel}" Text="Sustur" />
                         <TextBlock Style="{StaticResource TileSub}" Text="{Binding MuteSub}" />
@@ -224,7 +178,7 @@
             </Button>
             <Button Grid.Row="2" Grid.Column="4" Style="{StaticResource ToggleTile}" Command="{Binding OpenBatteryCommand}">
                 <DockPanel>
-                    <TextBlock Style="{StaticResource TileIcon}" Text="&#xE83F;" />
+                    <Label Style="{StaticResource TileIcon}" Content="&#xE83F;" />
                     <StackPanel VerticalAlignment="Bottom">
                         <TextBlock Style="{StaticResource TileLabel}" Text="{Binding BatteryText}" />
                         <TextBlock Style="{StaticResource TileSub}" Text="{Binding BatterySub}" />
@@ -232,8 +186,10 @@
                 </DockPanel>
             </Button>
 
-            <Border Grid.Row="4" Grid.ColumnSpan="5" Background="{DynamicResource TileBrush}" CornerRadius="11">
-                <UniformGrid Columns="3">
+            <controls:GlassPanel Grid.Row="4" Grid.ColumnSpan="5" Style="{StaticResource RaisedGlass}" CornerRadius="17" />
+            <controls:LensHost x:Name="PowerLens" Grid.Row="4" Grid.ColumnSpan="5">
+                <Border x:Name="PowerPlain" Margin="0" HorizontalAlignment="Left" CornerRadius="14" Height="28" Background="{DynamicResource Overlay26Brush}" />
+                <UniformGrid x:Name="Segments" Columns="3">
                     <Button Style="{StaticResource Segment}" Content="Pil" Tag="{Binding IsEfficiency}"
                             Command="{Binding SetPowerCommand}" CommandParameter="{x:Static power:PowerMode.BestEfficiency}" />
                     <Button Style="{StaticResource Segment}" Content="Dengeli" Tag="{Binding IsBalanced}"
@@ -241,7 +197,7 @@
                     <Button Style="{StaticResource Segment}" Content="Performans" Tag="{Binding IsPerformance}"
                             Command="{Binding SetPowerCommand}" CommandParameter="{x:Static power:PowerMode.BestPerformance}" />
                 </UniformGrid>
-            </Border>
+            </controls:LensHost>
         </Grid>
     </Grid>
 </UserControl>

@@ -14,7 +14,19 @@ public static class ThemeService
 
     public static ThemePalette Current { get; private set; } = ThemeCatalog.Find(null);
 
+    /// <summary>The Windows accent colour, fitted to the current theme.</summary>
+    public static AccentShades Accent { get; private set; } = AccentShades.For(Current.Accent, Current);
+
     public static event Action? Changed;
+
+    static ThemeService() => AccentColor.Changed += () => Application.Current?.Dispatcher.BeginInvoke(() =>
+    {
+        if (ReadAccent(Current) != Accent) Apply(Current.Key);
+    });
+
+    /// <summary>The theme's own accent is only the stand-in for when Windows does not say.</summary>
+    private static AccentShades ReadAccent(ThemePalette t) =>
+        AccentShades.For(ToHex(AccentColor.Read(ToColor(t.Accent), t.IsLight)), t);
 
     public static void Apply(string? key)
     {
@@ -24,7 +36,9 @@ public static class ThemeService
         Set("BgBrush", t.Background, t.IsLight ? (byte)0xF7 : (byte)0xE6);
         Set("TileBrush", t.Tile);
         Set("TileHoverBrush", t.TileHover);
-        Set("AccentBrush", t.Accent);
+        Accent = ReadAccent(t);
+        Set("AccentBrush", Accent.Color);
+        Set("OnAccentBrush", Accent.On);
         Set("SwitchKnobBrush", t.Knob);
         Set("TextBrush", t.Text);
         Set("SubTextBrush", t.SubText);
@@ -38,12 +52,21 @@ public static class ThemeService
         Set("BrightBrush", t.Overlay);
         Set("KnobBrush", t.Overlay, 0xE6);
         foreach (var alpha in OverlayAlphas) Set($"Overlay{alpha:X2}Brush", t.Overlay, alpha);
+        // Glass surfaces lie on the notch's own glass: thin shades instead of a second sheet
+        Set("GlassTileBrush", t.Overlay, (byte)(Core.Glass.Backdrop.TileShade(t) * 255));
+        Set("GlassTileHoverBrush", t.Overlay, t.IsLight ? (byte)0x1C : (byte)0x26);
+        Set("AccentSoftBrush", Accent.Color, (byte)(Accent.Soft * 255));
+        Set("AccentSoftHoverBrush", Accent.Color, (byte)(Accent.SoftHover * 255));
+        Set("AccentEdgeBrush", Accent.Color, 0xB0);
         Set("MineBrush", t.Mine);
         Set("TheirsBrush", t.Theirs);
         Set("CpuBrush", t.Cpu);
         Set("GpuBrush", t.Gpu);
         Set("RamBrush", t.Ram);
         Application.Current.Resources["RimBrush"] = Rim(t);
+        Application.Current.Resources["GlassEdgeBrush"] = Edge(t);
+        Application.Current.Resources["GlassBodyEdgeBrush"] = Diagonal(Glow(t.IsLight ? (byte)0xF0 : (byte)0x66),
+            Glow(t.IsLight ? (byte)0x70 : (byte)0x1C), Glow(t.IsLight ? (byte)0xB0 : (byte)0x40));
         Changed?.Invoke();
     }
 
@@ -64,6 +87,24 @@ public static class ThemeService
         var brush = new SolidColorBrush(ToColor(hex, alpha));
         brush.Freeze();
         Application.Current.Resources[key] = brush;
+    }
+
+    /// <summary>Edge of a glass tile: lit from the upper left, a weaker reflection at the lower right.</summary>
+    private static Brush Edge(ThemePalette t)
+    {
+        var (lit, middle, back) = t.IsLight ? ((byte)0x12, (byte)0x12, (byte)0x2A) : ((byte)0x40, (byte)0x10, (byte)0x26);
+        return Diagonal(ToColor(t.Overlay, lit), ToColor(t.Overlay, middle), ToColor(t.Overlay, back));
+    }
+
+    private static Color Glow(byte alpha) => Color.FromArgb(alpha, 0xFF, 0xFF, 0xFF);
+
+    /// <summary>From the upper left to the lower right.</summary>
+    private static Brush Diagonal(Color from, Color middle, Color to)
+    {
+        var brush = new LinearGradientBrush(new GradientStopCollection { new(from, 0), new(middle, 0.5), new(to, 1) },
+            new Point(0, 0), new Point(1, 1));
+        brush.Freeze();
+        return brush;
     }
 
     /// <summary>Glass rim: fades in towards the bottom edge; fainter on light themes, where black weighs more.</summary>
