@@ -10,7 +10,7 @@ hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![WPF](https://img.shields.io/badge/UI-WPF-0C54C2)
 ![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![Testler](https://img.shields.io/badge/testler-361%20ge%C3%A7iyor-2EA043)
+![Testler](https://img.shields.io/badge/testler-506%20ge%C3%A7iyor-2EA043)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-lightgrey)](LICENSE)
 
 **[⬇ Son sürümü indir](https://github.com/OguzhanYDogan/Notchwick/releases/latest)** · [Nasıl kurulur?](#kurulum) · [English](#english)
@@ -45,6 +45,7 @@ ortasındaki tek bir yere toplar.
   animasyonla açılır, uzaklaşınca kendiliğinden kapanır.
 - **Odak çalmaz.** Notch'a tıklamak, o an yazdığınız penceredeki imleci kaybettirmez.
 - **Tam ekranda kaybolur.** Oyun ya da video tam ekrana geçince notch su damlası gibi yukarı çekilip gizlenir.
+- **Camdan yapılmış gibi.** Açık notch arkasındaki ekranı büker, seçtiğiniz öğeye ışığı kıran bir mercek kayar.
 - **Rengi size kalmış.** Yedi temadan biri seçilir; çubuklar, anahtarlar, açık düğmeler ve
   takvim Windows'un vurgu rengini izler.
 
@@ -57,9 +58,22 @@ ortasındaki tek bir yere toplar.
 **Ayarlar → Tema**'dan seçilir ve hemen uygulanır, yeniden başlatmak gerekmez. Yazıların ve sinyal renklerinin
 her temada okunur kaldığı birim testleriyle denetlenir.
 
+Çubukların, anahtarların, açık düğmelerin ve takvimin rengi temadan değil **Windows'un vurgu renginden** gelir
+(Ayarlar → Kişiselleştirme → Renkler). Orada değiştirince notch da hemen değişir; renk temaya göre açılır ya da
+koyulaşır. Buradaki görsellerde vurgu rengi camgöbeği.
+
 ---
 
 ## Özellikler
+
+### Cam görünümü
+
+- Yatay kaydırıcıların ve anahtarların tutamağı ile seçili sekmenin, günün, cihazın ve güç modunun üstündeki mercek
+  camdan: altlarındakini büker, hareket ederken ışığı renklerine ayırır.
+- Kenarlar yalnızca imlecin yakınında parlar.
+- Windows'ta animasyonlar kapalıysa mercekler hareket etmez. Ekran kartı efektleri desteklemiyorsa düz bir görünüm
+  kullanılır.
+- Arkadaki ekranın bükülmesi [ayarlardan](#ayarlar) kapatılabilir.
 
 ### Medya
 
@@ -126,7 +140,8 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 
 <img src="docs/images/audio.png" alt="Notchwick ses cihazları sekmesi" width="560">
 
-- Çıkış (hoparlör, kulaklık) ve giriş (mikrofon) cihazları arasında tek tıkla geçiş.
+- Çıkış (hoparlör, kulaklık) ve giriş (mikrofon) cihazları arasında tek tıkla geçiş; her cihaz türünün kendi
+  simgesi var.
 - Çıkışı sessize alma, mikrofonu kapatma ve ses düzeyleri.
 - Mikrofon kapalıyken notch kapalı haldeyken de küçük kırmızı bir nokta gösterir.
 
@@ -141,7 +156,7 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 
 <img src="docs/images/controls.png" alt="Notchwick kontrol paneli sekmesi" width="560">
 
-- Parlaklık ve ses için dikey kaydırıcılar.
+- Parlaklık ve ses için alttan dolan dikey kapsüller.
 - Wi-Fi, Bluetooth, Gece ışığı, Sustur, Odaklanma ve Harici ekran kutucukları.
 - Güç modu seçici: **Pil · Dengeli · Performans**.
 
@@ -153,9 +168,6 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 - **Görev çubuğunu temaya uydur:** Windows görev çubuğu temanın rengini alır. Bunun için Windows'un modu da temaya
   uyar: Açık ve Sepya'da açık, diğerlerinde koyu olur; Başlat menüsü ve bildirim merkezi de değişir, uygulamalar
   değişmez. Kapatınca veya Notchwick'ten çıkınca eski görünüm döner.
-- Yatay kaydırıcıların ve anahtarların tutamağı ile seçili sekmenin, günün, cihazın ve güç modunun üstündeki mercek
-  camdan: altlarındakini büker, hareket ederken ışığı renklerine ayırır. Windows'ta animasyonlar kapalıysa hareket
-  etmezler.
 - **Arkadaki ekranı camda kır:** Açık notch, arkasındaki ekranı cam gibi büker. Görüntü açılırken bir kez alınır,
   sonradan değişenleri izlemez.
 - Windows ile başlatma.
@@ -253,14 +265,17 @@ Notchwick/
 │  │  ├─ Effects/              cam gölgelendiricileri (HLSL) ve derleme betiği
 │  │  ├─ Services/             Windows ile konuşan katman (medya, ses, pano, bildirim…)
 │  │  ├─ Interop/              Win32 ve COM tanımları
-│  │  └─ Themes/               ortak stiller: düğmeler, kaydırıcılar, yazı tipleri
+│  │  ├─ Themes/               ortak stiller: düğmeler, kaydırıcılar, yazı tipleri
+│  │  └─ Controls/             cam mercek, kaydırıcı, anahtar ve paneller
 │  └─ Notchwick.Core/         arayüzsüz, test edilebilir mantık
 │     ├─ Calendar/             ay ızgarası, saat girişi, etkinlik deposu
 │     ├─ Notifications/        bildirim farkı, göreli zaman, kaydırarak silme eşiği
 │     ├─ Clipboard/            geçmiş, sınır, sabitleme
 │     ├─ Geometry/             notch ölçüleri ve hover kuralları
 │     ├─ Stats/                CPU/GPU hesapları
-│     ├─ Themes/               tema paletleri ve kontrast hesabı
+│     ├─ Themes/               tema paletleri, vurgu rengi ve kontrast hesabı
+│     ├─ Glass/                camın arka planı ve gölgesi
+│     ├─ Motion/               merceklerin yay hareketi
 │     ├─ Meetings/             toplantı uygulamaları ve ses dalgası
 │     └─ …
 ├─ tests/Notchwick.Tests/     xUnit testleri
@@ -300,8 +315,8 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 - **Ayarlarınız geri gelir.** Bildirim baloncuklarını gizleme ve görev çubuğunu temaya uydurma seçenekleri,
   değiştirdikleri Windows ayarlarının önce bir yedeğini alır. Seçenek kapatıldığında, uygulama kapandığında ve bir çökmeden sonraki ilk
   açılışta asıl ayarlar geri yüklenir.
-- **Ekran görüntüsü saklanmaz.** Cam görünümü için notch açılırken (ya da bu seçenek açılınca) yalnızca arkasında kalan alanın görüntüsü alınır;
-  bellekte durur, diske yazılmaz ve notch kapanınca bırakılır. Ayarlardan kapatılabilir.
+- **Ekran görüntüsü saklanmaz.** Cam görünümü için notch açılırken (ya da bu seçenek açılınca) yalnızca arkasında
+  kalan alanın görüntüsü alınır; bellekte durur, diske yazılmaz ve notch kapanınca bırakılır. Ayarlardan kapatılabilir.
 - **Kendi kendini sınırlar.** Hata günlüğü 1 MB'ı geçince eskisinin yerine yenisi başlar; disk dolmaz.
 
 ---
@@ -327,6 +342,7 @@ animasyon yalnızca notch'un kabuğunu hareket ettirir.
 
 Notchwick is a glass-look control center for Windows that lives at the top centre of the screen. Move the pointer
 to the small pill and it opens; move away and it closes. It never takes focus from the window you are typing in.
+The open notch bends the desktop behind it like glass, and filled controls follow the Windows accent colour.
 
 - **Media:** cover, progress, playback buttons and the volume of the playing app
 - **Notifications:** the Windows notification center, with swipe to delete
