@@ -124,7 +124,8 @@ public partial class App : Application
         _controlsVm = new ControlsViewModel(new BrightnessService(), new RadioService(), new PowerModeService(),
             new NightLightService(), new BatteryService(), Audio);
 
-        Notch = new NotchWindow(vm, CreateTab);
+        Notch = new NotchWindow(vm, CreateTab) { RefractsDesktop = Settings.GlassRefraction };
+        _settingsVm.GlassRefractionChanged += () => { if (Notch != null) Notch.RefractsDesktop = Settings.GlassRefraction; };
         Notch.Closed += (_, _) => ExitApp(); // asked to close from outside, e.g. by an installer
         Notch.Show();
         Hotkeys?.On(Notchwick.Core.Settings.HotkeyAction.ToggleNotch, () => Notch?.Toggle());

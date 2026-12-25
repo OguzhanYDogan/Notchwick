@@ -23,6 +23,9 @@ public static class Contrast
         return text;
     }
 
+    /// <summary>From one colour towards the other, 0–1.</summary>
+    public static string Mix(string from, string to, double share) => Mix(Parse(from), Parse(to), share);
+
     private static string Mix((int R, int G, int B) a, (int R, int G, int B) b, double t)
     {
         int Channel(int x, int y) => (int)Math.Round(x + (y - x) * t);

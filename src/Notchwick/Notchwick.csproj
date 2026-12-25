@@ -29,5 +29,6 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
+    <Resource Include="Effects\*.ps" />
   </ItemGroup>
 </Project>

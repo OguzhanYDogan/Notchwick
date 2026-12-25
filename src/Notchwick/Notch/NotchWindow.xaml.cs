@@ -65,6 +65,8 @@ public partial class NotchWindow : Window
         _tabFactory = tabFactory;
         DataContext = vm;
         BuildTabBar();
+        TabLens.Place = PlaceTabLens;
+        InitGlass();
         Reposition();
         vm.PropertyChanged += (_, e) =>
         {
@@ -141,6 +143,15 @@ public partial class NotchWindow : Window
         }
     }
 
+    private void PlaceTabLens()
+    {
+        var index = Array.FindIndex(Tabs, t => t.Tab == ViewModel.SelectedTab);
+        double width = TabLens.ActualWidth / Tabs.Length, height = TabLens.ActualHeight;
+        var pill = TabLens.Pill;
+        (pill.HalfWidth, pill.HalfHeight, pill.Visible) = (width / 2 - 1, height / 2 - 1, index >= 0);
+        pill.MoveTo((index + 0.5) * width, height / 2);
+    }
+
     private void ShowTab(NotchTab tab)
     {
         for (var i = 0; i < Tabs.Length; i++)
@@ -156,6 +167,7 @@ public partial class NotchWindow : Window
             _tabViews[tab] = view;
         }
         TabHost.Content = view;
+        TabLens.Move();
     }
 
     private void UpdateMini()
@@ -447,6 +459,8 @@ public partial class NotchWindow : Window
     {
         if (ViewModel.IsExpanded == expanded) return;
         ViewModel.IsExpanded = expanded;
+        if (expanded) ShowGlass(); // before the notch grows into the picture
+        else HideGlass();
         Topmost = false; Topmost = true; // re-assert z-order above other topmost windows
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         Pill.BeginAnimation(WidthProperty, new DoubleAnimation(expanded ? ExpandedWidth : CollapsedWidth, AnimDuration) { EasingFunction = ease });
