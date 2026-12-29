@@ -4,10 +4,12 @@ namespace Notchwick.Core.Themes;
 /// One colour theme, as "#RRGGBB" strings. Selected surfaces are filled with <see cref="Text"/> and written on in
 /// <see cref="Background"/>; hover shades, tracks and lines are <see cref="Overlay"/> at a low opacity.
 /// <see cref="Taskbar"/> is a stronger shade of the theme: Windows draws its own layer over it (see TaskbarTint).
+/// <see cref="LevelTrack"/> colours the empty part of the level bars, whose labels are white in every theme; null leaves
+/// it clear, for themes that are dark enough.
 /// </summary>
 public sealed record ThemePalette(string Key, string Name, bool IsLight,
     string Background, string Tile, string TileHover, string Text, string SubText, string Danger, string Accent,
-    string Taskbar)
+    string Taskbar, string? LevelTrack = null)
 {
     /// <summary>White on dark themes, black on light ones.</summary>
     public string Overlay => IsLight ? "#000000" : "#FFFFFF";
@@ -37,8 +39,8 @@ public static class ThemeCatalog
         new("navy", "Koyu mavi", false, "#0E1A2E", "#1A2A45", "#233757", "#EEF3FB", "#93A4C0", "#FF6369", "#3A78E8", "#2F5FB8"),
         new("green", "Koyu yeşil", false, "#0F2018", "#1B3328", "#254435", "#EDF5F0", "#93B0A1", "#FF6369", "#2B6CDF", "#2E9E66"),
         new("red", "Koyu kırmızı", false, "#2A0F13", "#421B21", "#55252C", "#FAEFF0", "#C9A3A8", "#FF8A8E", "#3A78E8", "#C8323F"),
-        new("light", "Açık", true, "#F5F5F7", "#E4E4E9", "#D8D8DF", "#1A1A1A", "#5A5B61", "#C62A2F", "#2B6CDF", "#FFFFFF"),
-        new("sepia", "Sepya", true, "#F1E4CC", "#E4D3B3", "#D9C5A0", "#3B2A1A", "#664E38", "#B3261E", "#2B6CDF", "#D9A441"),
+        new("light", "Açık", true, "#F5F5F7", "#E4E4E9", "#D8D8DF", "#1A1A1A", "#5A5B61", "#C62A2F", "#2B6CDF", "#FFFFFF", "#7C8FB5"),
+        new("sepia", "Sepya", true, "#F1E4CC", "#E4D3B3", "#D9C5A0", "#3B2A1A", "#664E38", "#B3261E", "#2B6CDF", "#D9A441", "#A07C52"),
     ];
 
     /// <summary>The theme for a saved key; black for a missing or unknown one.</summary>

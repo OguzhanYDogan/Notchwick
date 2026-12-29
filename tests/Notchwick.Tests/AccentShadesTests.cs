@@ -26,6 +26,13 @@ public class AccentShadesTests
         Assert.True(Contrast.Ratio(theme.Text, Contrast.Mix(theme.Background, a.Color, a.SoftHover)) >= 5.5, "hover tint");
     }
 
+    [Theory, MemberData(nameof(Cases))]
+    public void The_themes_text_can_be_read_on_accent_glass(string key, string accent)
+    {
+        var theme = ThemeCatalog.Find(key);
+        Assert.True(Contrast.Ratio(theme.Text, AccentShades.For(accent, theme).Glass) >= (theme.IsLight ? 6 : 3.5));
+    }
+
     [Fact]
     public void A_fitting_accent_is_kept() => Assert.Equal("#00D5E1", AccentShades.For("#00D5E1", ThemeCatalog.Find("black")).Color);
 }

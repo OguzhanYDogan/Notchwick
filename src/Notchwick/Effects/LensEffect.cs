@@ -29,7 +29,7 @@ public sealed class LensEffect : ShaderEffect
     public Point4D Row { get => (Point4D)GetValue(RowProperty); set => SetValue(RowProperty, value); }
     /// <summary>As <see cref="BeadMove"/>.</summary>
     public Point4D RowMove { get => (Point4D)GetValue(RowMoveProperty); set => SetValue(RowMoveProperty, value); }
-    /// <summary>Cursor x, y, and how much it lights the rims (0–1).</summary>
+    /// <summary>Cursor x, y, and how much it lights the rims (0–1), and the corner radius of the flat lens (0: round ends).</summary>
     public Point4D Pointer { get => (Point4D)GetValue(PointerProperty); set => SetValue(PointerProperty, value); }
 
     public LensEffect()

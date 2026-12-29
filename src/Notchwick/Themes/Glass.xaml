@@ -87,6 +87,24 @@
         <Setter Property="BodyEdge" Value="{DynamicResource GlassBodyEdgeBrush}" />
     </Style>
 
+    <DropShadowEffect x:Key="LevelShadow" ShadowDepth="0" BlurRadius="5" Opacity="0.45" Color="Black" />
+
+    <!-- Light and shade of coloured glass: darker towards the bottom, and light gathered at its lower end -->
+    <LinearGradientBrush x:Key="TubeShade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#48000000" Offset="0" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlassDepth" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#14FFFFFF" Offset="0" />
+        <GradientStop Color="#26000000" Offset="1" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="GlassGlow" Center="0.62,0.9" GradientOrigin="0.62,0.9" RadiusX="0.62" RadiusY="0.62">
+        <GradientStop Color="#50FFFFFF" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </RadialGradientBrush>
+    <!-- The filling of a bar that is muted -->
+    <SolidColorBrush x:Key="QuietLevelBrush" Color="#6A6A70" />
+
     <!-- Horizontal: a thin line with a glass bead. The lens host is 16 px wider on each side so the bead fits at both ends. -->
     <Style TargetType="controls:GlassSlider">
         <Setter Property="Minimum" Value="0" />
@@ -108,28 +126,34 @@
             </Setter.Value>
         </Setter>
         <Style.Triggers>
-            <!-- Vertical: a tall glass capsule that fills from the bottom, the value on top and the icon (Tag) at the bottom -->
+            <!-- Vertical: a tube with a piece of coloured glass standing in it, the value on top and the icon (Tag) at the bottom.
+                 Foreground colours the glass. -->
             <Trigger Property="Orientation" Value="Vertical">
+                <Setter Property="Width" Value="58" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="controls:GlassSlider">
                             <Grid>
-                            <controls:GlassPanel Style="{StaticResource RaisedGlass}" CornerRadius="29" />
-                            <!-- The body inside the glass ring; clipped to its round shape in code -->
-                            <controls:LensHost x:Name="PART_Lens" Margin="4">
-                                <Border x:Name="PART_Fill" Background="{DynamicResource AccentBrush}" VerticalAlignment="Bottom" />
-                                <TextBlock x:Name="Value" Text="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:0}}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextBrush}" />
-                                <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}" FontSize="18"
-                                           HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,11" Foreground="{DynamicResource TextBrush}" />
-                                <!-- Second copies for on the fill, clipped (in code) to the part it covers -->
-                                <TextBlock x:Name="PART_ValueOnFill" Text="{Binding Text, ElementName=Value}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource OnAccentBrush}" />
-                                <TextBlock x:Name="PART_IconOnFill" Text="{Binding Text, ElementName=Icon}" FontFamily="{StaticResource IconFont}" FontSize="18"
-                                           HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,11" Foreground="{DynamicResource OnAccentBrush}" />
-                            </controls:LensHost>
+                                <controls:GlassPanel Style="{StaticResource RaisedGlass}" CornerRadius="29" />
+                                <!-- Inside the glass ring; clipped to its round shape in code -->
+                                <controls:LensHost x:Name="PART_Lens" Margin="4">
+                                    <Border Background="{DynamicResource LevelTrackBrush}" />
+                                    <Rectangle Height="34" VerticalAlignment="Top" Fill="{StaticResource TubeShade}" />
+                                    <Grid x:Name="PART_Fill" Margin="4" VerticalAlignment="Bottom">
+                                        <Border CornerRadius="21" Background="{TemplateBinding Foreground}" />
+                                        <Border CornerRadius="21" Background="{StaticResource GlassDepth}" />
+                                        <Border CornerRadius="21" Height="42" VerticalAlignment="Bottom" Background="{StaticResource GlassGlow}" />
+                                    </Grid>
+                                </controls:LensHost>
+                                <!-- On top of the glass and always white; the shadow is for light accent colours -->
+                                <TextBlock Text="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:0}}" IsHitTestVisible="False"
+                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="White" Effect="{StaticResource LevelShadow}" />
+                                <Grid Height="42" Margin="0,0,0,8" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                                    <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}" FontSize="18"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" Effect="{StaticResource LevelShadow}" />
+                                </Grid>
                             </Grid>
                         </ControlTemplate>
                     </Setter.Value>
@@ -144,6 +168,36 @@
                 <Setter Property="Opacity" Value="0.4" />
             </MultiTrigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- A button as a thick piece of glass. The panel under it gives only glow and shade: the lens draws the edge. -->
+    <Style TargetType="controls:GlassTile">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:GlassTile">
+                    <Grid Background="Transparent">
+                        <controls:GlassPanel x:Name="Bg" Background="{DynamicResource ThickGlassBrush}" CornerRadius="32" />
+                        <controls:LensHost x:Name="PART_Lens" Margin="4">
+                            <Border x:Name="PART_On" CornerRadius="28" Background="{DynamicResource AccentGlassBrush}" />
+                            <Border x:Name="PART_Plain" CornerRadius="28" BorderThickness="1" BorderBrush="{DynamicResource GlassEdgeBrush}" Visibility="Collapsed" />
+                            <StackPanel Margin="17,9,10,0">
+                                <TextBlock Text="{TemplateBinding Icon}" FontFamily="{StaticResource IconFont}" FontSize="17" Height="23" Foreground="{TemplateBinding Foreground}" />
+                                <TextBlock Text="{TemplateBinding Content}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{TemplateBinding Foreground}" />
+                                <TextBlock Text="{TemplateBinding Sub}" FontSize="11" Opacity="0.85" TextTrimming="CharacterEllipsis" Foreground="{TemplateBinding Foreground}" />
+                            </StackPanel>
+                        </controls:LensHost>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource ThickGlassHoverBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Pill switch with a glass knob. The lens host is 4 px wider on each side (whole pixels at 125 % too).
