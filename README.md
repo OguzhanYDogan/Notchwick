@@ -124,6 +124,9 @@ koyulaşır. Buradaki görsellerde vurgu rengi mavi.
   - Renk noktasından açılan ince bir şeritte vurgu rengi ve 7 canlı renk.
 - **Hatırlatma:** Etkinlik vaktinde ya da 5, 15, 30 dakika, 1 saat önce haber verilir. Notch genişler ve bir kez kısa çalar;
   kapalı notch, etkinlik başlayana kadar kalan dakikayı sayar.
+
+<img src="docs/images/calendar-pills.png" alt="Kapalı notch: etkinliğe kalan dakika ve etkinlik hatırlatması">
+
 - Etkinliği olan günler ay görünümünde bir noktayla işaretlenir; geçmiş etkinlikler soluklaşır.
 - Etkinlikler yerelde, Notchwick'in kendi dosyasında saklanır.
 
