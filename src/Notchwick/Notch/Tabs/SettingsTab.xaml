@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Notchwick.Controls">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Shown" />
         <Style x:Key="Card" TargetType="Border" BasedOn="{StaticResource GlassTile}">
             <Setter Property="Padding" Value="14,10" />
         </Style>
@@ -26,15 +27,29 @@
         </Grid.ColumnDefinitions>
 
         <Border Style="{StaticResource Card}" Padding="14,8">
+            <Grid>
             <!-- The last row's space below may leave the card: overflowing would cut the switches' edges off -->
-            <StackPanel Margin="0,0,0,-6">
+            <StackPanel x:Name="General" Margin="0,0,0,-6">
                 <Grid>
                     <TextBlock Text="Genel" Style="{StaticResource CardTitle}" Margin="0,0,0,5" />
-                    <Button Style="{StaticResource GlassButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="8,0,8,1" Margin="0,-1,0,0"
-                            Command="{Binding OpenRepositoryCommand}" ToolTip="Notchwick'i GitHub'da aç"
-                            AutomationProperties.Name="Notchwick'i GitHub'da aç">
-                        <TextBlock FontSize="11.5" Foreground="{DynamicResource SubTextBrush}">
-                            <Run Text="{Binding Version, Mode=OneWay}" /><Run Text=" · GitHub" />
+                    <Border CornerRadius="12" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,0,0"
+                            Width="{Binding ActualWidth, ElementName=VersionButton}" Height="{Binding ActualHeight, ElementName=VersionButton}"
+                            Visibility="{Binding HasUpdate, Converter={StaticResource Shown}}" />
+                    <Button x:Name="VersionButton" Style="{StaticResource GlassButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="8,0,8,1" Margin="0,-1,0,0"
+                            Command="{Binding ShowVersionCommand}" ToolTip="Sürüm bilgisi" AutomationProperties.Name="Sürüm bilgisi">
+                        <TextBlock Text="{Binding VersionLabel}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontSize" Value="11.5" />
+                                    <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasUpdate}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
                         </TextBlock>
                     </Button>
                 </Grid>
@@ -90,6 +105,58 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
+
+            <!-- The version: slides in over the general settings (see code) -->
+            <DockPanel x:Name="VersionPage" LastChildFill="False" Visibility="Collapsed">
+                <Grid DockPanel.Dock="Top" Margin="-8,-3,0,0">
+                    <Button Style="{StaticResource RowButton}" HorizontalAlignment="Left" Command="{Binding HideVersionCommand}" ToolTip="Genel ayarlara dön">
+                        <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource SubTextBrush}">
+                            <TextBlock Text="&#xE76B;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center" Margin="0,1,6,0" />
+                            <TextBlock Text="Genel" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource GlassButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,0,8,1"
+                            Command="{Binding OpenRepositoryCommand}" ToolTip="Notchwick'i GitHub'da aç">
+                        <TextBlock Text="GitHub" FontSize="11.5" Foreground="{DynamicResource SubTextBrush}" />
+                    </Button>
+                </Grid>
+                <controls:GlassSwitch DockPanel.Dock="Bottom" IsChecked="{Binding CheckForUpdates}"
+                          ToolTip="Günde bir kez GitHub'a son sürümün hangisi olduğu sorulur. Sizinle ilgili bilgi gönderilmez.">
+                    <TextBlock Text="Yeni sürümü haber ver" FontSize="13" />
+                </controls:GlassSwitch>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding VersionTitle}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,1" />
+                <TextBlock DockPanel.Dock="Top" Text="{Binding VersionStatus}" Style="{StaticResource Hint}" />
+                <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding VersionNotes}" Focusable="False" Margin="0,4,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,0,0,1">
+                                <Ellipse Width="4" Height="4" Fill="{DynamicResource SubTextBrush}" Margin="2,1,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="DownloadButton" DockPanel.Dock="Top" Content="İndirme sayfasını aç" Tag="{x:Null}" Height="34" FontSize="13" Margin="0,7,0,0"
+                        Command="{Binding OpenDownloadCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource GoButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasUpdate}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button DockPanel.Dock="Top" Content="Şimdi bak" Height="34" FontSize="13" Margin="0,12,0,0" Command="{Binding CheckNowCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource PillButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CanCheck}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </DockPanel>
+            </Grid>
         </Border>
 
         <Grid Grid.Column="2">

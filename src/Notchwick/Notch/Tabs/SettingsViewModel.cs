@@ -17,6 +17,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly ClipboardService _clipboard;
     private readonly BannerService _banners;
     private readonly TaskbarTintService? _taskbar;
+    private readonly UpdateService? _updates;
     private bool _loading;
 
     [ObservableProperty] private bool _startWithWindows;
@@ -59,7 +60,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _themeName = "";
 
     public SettingsViewModel(AppSettings settings, SettingsStore store, StartupService startup, ClipboardService clipboard,
-        HotkeyService? hotkeys, BannerService banners, TaskbarTintService? taskbar)
+        HotkeyService? hotkeys, BannerService banners, TaskbarTintService? taskbar, UpdateService? updates = null)
     {
         _settings = settings;
         _store = store;
@@ -67,6 +68,8 @@ public partial class SettingsViewModel : ObservableObject
         _clipboard = clipboard;
         _banners = banners;
         _taskbar = taskbar;
+        _updates = updates;
+        if (updates != null) updates.Changed += ShowUpdate;
         HotkeyRows = Notchwick.Core.Settings.Hotkeys.Defaults
             .Select(h => new HotkeyRow(NameOf(h.Action), h.Display, hotkeys?.IsAvailable(h) == true)).ToList();
         _disarm.Tick += (_, _) => { _disarm.Stop(); ClearArmed = false; };
@@ -86,6 +89,8 @@ public partial class SettingsViewModel : ObservableObject
         GlassRefraction = _settings.GlassRefraction;
         SoundName = Notchwick.Core.Clocks.AlarmSound.Find(_settings.AlarmSound).Name;
         StartupError = null;
+        CheckForUpdates = _settings.CheckForUpdates;
+        ShowUpdate();
         ClipboardLimit = SettingsRules.ClipboardLimit(_settings.ClipboardLimit);
         ClipboardCount = _clipboard.History.Items.Count(i => !i.Pinned);
         _loading = false;
@@ -148,13 +153,53 @@ public partial class SettingsViewModel : ObservableObject
         GlassRefractionChanged?.Invoke();
     }
 
-    public string Version => "v" + AppInfo.Version;
+    // ---- the version, on the back of the first card ----
 
-    [RelayCommand]
-    private void OpenRepository()
+    [ObservableProperty] private bool _isVersionOpen;
+    [ObservableProperty] private bool _checkForUpdates;
+    [ObservableProperty] private bool _hasUpdate;
+    [ObservableProperty] private bool _canCheck;
+    /// <summary>On the button: "v1.5.0", or "1.6.0 çıktı".</summary>
+    [ObservableProperty] private string _versionLabel = "";
+    [ObservableProperty] private string _versionTitle = "";
+    [ObservableProperty] private string _versionStatus = "";
+    [ObservableProperty] private IReadOnlyList<string> _versionNotes = [];
+
+    private void ShowUpdate()
     {
-        try { Process.Start(new ProcessStartInfo(AppInfo.RepositoryUrl) { UseShellExecute = true }); }
-        catch (Exception ex) { Log.Error("settings.repository", ex); }
+        var newer = _updates?.Newer;
+        HasUpdate = newer != null;
+        VersionLabel = newer != null ? $"{newer.Version} çıktı" : "v" + AppInfo.Version;
+        VersionTitle = "Notchwick " + (newer?.Version ?? AppInfo.Version);
+        VersionNotes = newer?.Notes ?? [];
+        CanCheck = newer == null && _settings.CheckForUpdates && _updates?.IsChecking == false;
+        VersionStatus = newer != null ? $"Sizdeki sürüm {AppInfo.Version}"
+            : !_settings.CheckForUpdates ? "Yeni sürümlere bakılmıyor."
+            : _updates?.IsChecking == true ? "Bakılıyor…"
+            : _updates?.Failed == true ? "Bakılamadı. İnternet bağlantınızı kontrol edin."
+            : _updates?.CheckedAt is { } at ? $"Güncel. {(at.Date == DateTime.Today ? "Bugün" : at.ToString("d MMMM", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")))} {at:HH\\:mm} itibarıyla."
+            : "Henüz bakılmadı.";
+    }
+
+    [RelayCommand] private void ShowVersion() => IsVersionOpen = true;
+    [RelayCommand] private void HideVersion() => IsVersionOpen = false;
+    [RelayCommand] private void CheckNow() => _ = _updates?.CheckAsync();
+
+    partial void OnCheckForUpdatesChanged(bool value)
+    {
+        if (_loading) return;
+        _settings.CheckForUpdates = value;
+        Save();
+        _updates?.SettingChanged();
+    }
+
+    [RelayCommand] private void OpenRepository() => OpenPage(AppInfo.RepositoryUrl);
+    [RelayCommand] private void OpenDownload() => OpenPage(AppInfo.DownloadUrl);
+
+    private static void OpenPage(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Error("settings.page", ex); }
     }
 
     [RelayCommand]

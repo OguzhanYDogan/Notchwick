@@ -70,6 +70,11 @@ public partial class CalendarTab : UserControl
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(CalendarViewModel.IsEditing)) UpdateEditor();
+        if (e.PropertyName == nameof(CalendarViewModel.EditRemindText))
+        {
+            RemindBell.Text = _vm.EditRemind == null ? "\uE7ED" : "\uEA8F";
+            RemindBell.SetResourceReference(TextBlock.ForegroundProperty, _vm.EditRemind == null ? "SubTextBrush" : "CalAccent");
+        }
     }
 
     private void UpdateEditor()
@@ -81,6 +86,7 @@ public partial class CalendarTab : UserControl
         if (!editing)
         {
             ClosePicker(animate: false);
+            CloseRemind(animate: false);
             // Typing is over: without this the notch stayed pinned open after saving or cancelling.
             if (IsLoaded) App.Notch?.EndActivation();
             return;
@@ -97,6 +103,7 @@ public partial class CalendarTab : UserControl
     private void EditorKey(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && _vm.SaveCommand.CanExecute(null) && _vm.CanSave) { _vm.SaveCommand.Execute(null); e.Handled = true; }
+        else if (e.Key == Key.Escape && RemindFrame.Visibility == Visibility.Visible) { CloseRemind(animate: true); e.Handled = true; }
         else if (e.Key == Key.Escape) { _vm.CancelCommand.Execute(null); e.Handled = true; }
     }
 
@@ -171,6 +178,61 @@ public partial class CalendarTab : UserControl
         ColorFrame.BeginAnimation(WidthProperty, shrink);
         ColorFrame.BeginAnimation(HeightProperty, new DoubleAnimation(DotSize, d) { EasingFunction = ease, BeginTime = TimeSpan.FromMilliseconds(40) });
     }
+
+    // ---- reminder strip ----
+
+    private const double StripWidth = 200;
+    private int _remindGeneration;
+
+    private void Remind_Click(object sender, RoutedEventArgs e)
+    {
+        _remindGeneration++;
+        RemindFrame.Visibility = Visibility.Visible;
+        ShowRow(false, animate: true);
+        RemindFrame.BeginAnimation(WidthProperty, new DoubleAnimation(RemindButton.ActualWidth, StripWidth, TimeSpan.FromMilliseconds(260))
+        { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        RemindChoices.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)) { BeginTime = TimeSpan.FromMilliseconds(80) });
+    }
+
+    private void RemindChoice_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: RemindOption option }) _vm.PickRemindCommand.Execute(option);
+        CloseRemind(animate: true);
+    }
+
+    /// <summary>The buttons under the strip, which is glass: they would show through it.</summary>
+    private void ShowRow(bool shown, bool animate)
+    {
+        foreach (var part in new FrameworkElement[] { RemindButton, EditorButtons })
+        {
+            part.IsHitTestVisible = shown;
+            part.BeginAnimation(OpacityProperty, animate
+                ? new DoubleAnimation(shown ? 1 : 0, TimeSpan.FromMilliseconds(110)) { BeginTime = TimeSpan.FromMilliseconds(shown ? 130 : 0) }
+                : null);
+        }
+    }
+
+    /// <summary>The choices fade, then the strip draws back into the button.</summary>
+    private void CloseRemind(bool animate)
+    {
+        if (RemindFrame.Visibility != Visibility.Visible) return;
+        var gen = ++_remindGeneration;
+        ShowRow(true, animate);
+        if (!animate)
+        {
+            RemindFrame.BeginAnimation(WidthProperty, null);
+            RemindChoices.BeginAnimation(OpacityProperty, null);
+            RemindFrame.Visibility = Visibility.Collapsed;
+            return;
+        }
+        UpdateLayout(); // the button already has its new text
+        RemindChoices.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(90)));
+        var shrink = new DoubleAnimation(RemindButton.ActualWidth, TimeSpan.FromMilliseconds(200))
+        { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }, BeginTime = TimeSpan.FromMilliseconds(40) };
+        shrink.Completed += (_, _) => { if (gen == _remindGeneration) RemindFrame.Visibility = Visibility.Collapsed; };
+        RemindFrame.BeginAnimation(WidthProperty, shrink);
+    }
+
     // ---- selection ring ----
 
     private void PlaceRingAfterLayout()

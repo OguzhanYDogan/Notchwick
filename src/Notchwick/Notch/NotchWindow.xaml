@@ -63,9 +63,10 @@
                     <Ellipse x:Name="MiniMic" Width="7" Height="7" Margin="6,0,0,0" Fill="{DynamicResource DangerBrush}"
                              VerticalAlignment="Center" Visibility="Collapsed" />
                 </StackPanel>
-                <!-- A running timer, pomodoro or stopwatch: its ring and name -->
+                <!-- A running timer, pomodoro or stopwatch: its ring and name; an event to come: a dot in its colour -->
                 <StackPanel x:Name="MiniClockInfo" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Grid Width="16" Height="16">
+                    <Ellipse x:Name="MiniDot" Width="9" Height="9" Margin="2,0,1,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                    <Grid x:Name="MiniRingArea" Width="16" Height="16">
                         <Ellipse Width="14.6" Height="14.6" Stroke="{DynamicResource Overlay33Brush}" StrokeThickness="2.6" />
                         <Path x:Name="MiniArc" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Grid>
@@ -148,9 +149,14 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <!-- A glass lens slides to the chosen tab -->
-                <controls:LensHost x:Name="TabLens" HorizontalAlignment="Center">
-                    <StackPanel x:Name="TabBar" Orientation="Horizontal" />
+                <!-- A glass lens slides to the chosen tab; the settings stand apart, in the corner -->
+                <controls:LensHost x:Name="TabLens">
+                    <StackPanel x:Name="TabBar" Orientation="Horizontal" HorizontalAlignment="Center" />
+                    <Border Style="{StaticResource GlassTile}" Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Right" IsHitTestVisible="False" />
+                    <Grid x:Name="SettingsCorner" Width="28" Height="28" HorizontalAlignment="Right" />
+                    <!-- A newer version is out -->
+                    <Ellipse x:Name="SettingsMark" Width="7" Height="7" Margin="0,2,2,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                             Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
                 </controls:LensHost>
                 <ContentControl x:Name="TabHost" Grid.Row="1" Margin="0,8,0,0" Focusable="False" />
             </Grid>

@@ -122,6 +122,11 @@ koyulaşır. Buradaki görsellerde vurgu rengi mavi.
   - Başlık, saat ve dakika için oklu kutular (saat 1, dakika 10 adım; ara değerler elle yazılır).
   - Yeni etkinliğe akıllı varsayılan saat: bugün için bir sonraki tam saat, diğer günler için 09:00.
   - Renk noktasından açılan ince bir şeritte vurgu rengi ve 7 canlı renk.
+- **Hatırlatma:** Etkinlik vaktinde ya da 5, 15, 30 dakika, 1 saat önce haber verilir. Notch genişler ve bir kez kısa çalar;
+  kapalı notch, etkinlik başlayana kadar kalan dakikayı sayar.
+
+<img src="docs/images/calendar-pills.png" alt="Kapalı notch: etkinliğe kalan dakika ve etkinlik hatırlatması">
+
 - Etkinliği olan günler ay görünümünde bir noktayla işaretlenir; geçmiş etkinlikler soluklaşır.
 - Etkinlikler yerelde, Notchwick'in kendi dosyasında saklanır.
 
@@ -211,6 +216,8 @@ Dosyaları telefonunuza kablosuz gönderir. Telefona uygulama kurmak gerekmez.
   sonradan değişenleri izlemez.
 - Windows ile başlatma.
 - **Alarm sesi:** Damla, Kalimba ya da Şafak. Düğmeye basınca sıradaki ses seçilir ve çalar.
+- **Yeni sürüm haberi:** Yeni bir sürüm çıkınca ayarlar düğmesinde bir nokta belirir. Sürüm düğmesine basınca yenilikler ve
+  indirme sayfası açılır. Kapatılabilir.
 - Pano geçmişi sınırı ve geçmişi temizleme.
 - Windows bildirim baloncuklarını gizleme ve ses göstergesini notch'ta gösterme.
 - Kısayolların listesi.
@@ -315,6 +322,7 @@ Notchwick/
 │     ├─ Drawer/               dosya çekmecesi, paylaşım sunucusu, telefon sayfası, halkanın hareketi
 │     ├─ Geometry/             notch ölçüleri ve hover kuralları
 │     ├─ Stats/                CPU/GPU hesapları
+│     ├─ Updates/              yeni sürüm bilgisinin okunması
 │     ├─ Themes/               tema paletleri, vurgu rengi ve kontrast hesabı
 │     ├─ Glass/                camın arka planı ve gölgesi
 │     ├─ Motion/               merceklerin yay hareketi
@@ -345,7 +353,9 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 
 ## Gizlilik ve güvenlik
 
-- **Her şey yerelde kalır.** Notchwick internete hiçbir veri göndermez; dosya çekmecesi yalnızca ev ağınızda çalışır. Ayarlar, pano geçmişi,
+- **Her şey yerelde kalır.** Verileriniz internete gönderilmez; dosya çekmecesi yalnızca ev ağınızda çalışır. Tek internet
+  isteği, günde bir kez GitHub'a son sürümün sorulmasıdır: sizinle ilgili bilgi içermez, ama her istek gibi IP adresiniz
+  GitHub'a görünür. **Ayarlar → sürüm düğmesi → Yeni sürümü haber ver** ile kapatılır. Ayarlar, pano geçmişi,
   alarmlar ve etkinlikler `%AppData%\Notchwick` klasöründe tutulur.
 - **Pano geçmişi şifrelidir.** Metinler ve görseller Windows hesabınıza bağlı olarak şifrelenir; dosyaları başka
   bir hesap ya da bilgisayar açamaz.
@@ -391,7 +401,7 @@ The open notch bends the desktop behind it like glass, and filled controls follo
 
 - **Media:** cover, progress, playback buttons and the volume of the playing app
 - **Notifications:** the Windows notification center, with swipe to delete
-- **Calendar:** month view and your own events, stored on your computer
+- **Calendar:** month view and your own events with reminders, stored on your computer
 - **Time:** timer, pomodoro, stopwatch and alarms; the countdown stays visible in the closed notch
 - **Clipboard history:** text and images, searchable and encrypted; password manager content is skipped
 - **File drawer:** drop files on the notch and download them on your phone by scanning a QR code (same network, no app)
@@ -402,8 +412,8 @@ The open notch bends the desktop behind it like glass, and filled controls follo
 version 2004 or later, or Windows 11, and no administrator rights. The installer is not code-signed, so Windows may show
 "Windows protected your PC": choose **More info → Run anyway**.
 
-The app's interface is in Turkish for now. Notchwick sends no data over the internet; the file drawer works within your
-own network only.
+The app's interface is in Turkish for now. Your data never leaves your computer; the file drawer works within your
+own network only. Once a day Notchwick asks GitHub for the latest version, which can be switched off in the settings.
 
 ---
 

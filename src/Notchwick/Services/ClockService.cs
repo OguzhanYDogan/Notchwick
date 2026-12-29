@@ -1,3 +1,4 @@
+using System.Windows.Media;
 using System.Windows.Threading;
 using Notchwick.Core.Clocks;
 using Notchwick.Core.Settings;
@@ -11,13 +12,23 @@ public sealed record Answer(string Label, AnswerLook Look, Action? Run = null);
 /// <summary>Something is due: the notch widens and shows it.</summary>
 /// <param name="Rings">Until answered; otherwise it sounds once.</param>
 /// <param name="Stays">Until answered; otherwise it goes away by itself.</param>
-public sealed record Announcement(string Title, string Text, bool Rings, bool Stays, params Answer[] Answers);
+public sealed record Announcement(string Title, string Text, bool Rings, bool Stays, params Answer[] Answers)
+{
+    /// <summary>Of the bell and the edge of the notch; null: the accent, and an edge only while it rings.</summary>
+    public Color? Colour { get; init; }
+    /// <summary>For one that does not stay.</summary>
+    public TimeSpan ShownFor { get; init; } = TimeSpan.FromSeconds(6);
+}
 
 /// <summary>What the closed notch shows of a running clock.</summary>
 /// <param name="Value">Behind the text: says which way its digits roll.</param>
 /// <param name="Share">Of the small ring, 0 to 1.</param>
 /// <param name="IsLast">The last seconds: shown a little larger.</param>
-public sealed record MiniClock(string Name, string Text, double Value, double Share, bool IsLast);
+public sealed record MiniClock(string Name, string Text, double Value, double Share, bool IsLast)
+{
+    /// <summary>Of a dot in place of the ring; null shows the ring.</summary>
+    public Color? Colour { get; init; }
+}
 
 /// <summary>
 /// The clocks of the time tab: watches them, saves them and announces what is due, one at a time. Ticks only as often
@@ -27,7 +38,7 @@ public sealed class ClockService : IDisposable
 {
     /// <summary>Later than this (the computer was asleep or Notchwick closed) it is told as missed instead of ringing.</summary>
     private static readonly TimeSpan MissedAfter = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan Later = TimeSpan.FromMinutes(5), OnceTime = TimeSpan.FromSeconds(6), LongestRing = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan Later = TimeSpan.FromMinutes(5), LongestRing = TimeSpan.FromMinutes(10);
 
     private readonly ClockStore _store;
     private readonly AppSettings _settings;
@@ -170,7 +181,8 @@ public sealed class ClockService : IDisposable
 
     // ---- telling it ----
 
-    private void Announce(Announcement a)
+    /// <summary>Shows it now, or after the ones before it.</summary>
+    public void Announce(Announcement a)
     {
         if (Current != null) { _waiting.Enqueue(a); return; }
         Current = a;
@@ -178,7 +190,7 @@ public sealed class ClockService : IDisposable
         var rings = a.Rings && !_inMeeting();
         _player.Play(Sound, rings);
         _end.Stop();
-        if (rings || !a.Stays) { _end.Interval = a.Stays ? LongestRing : OnceTime; _end.Start(); }
+        if (rings || !a.Stays) { _end.Interval = a.Stays ? LongestRing : a.ShownFor; _end.Start(); }
         AnnouncementChanged?.Invoke();
     }
 

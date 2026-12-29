@@ -14,18 +14,24 @@ public sealed record DayCell(DateOnly Date, bool IsToday, bool InMonth, bool IsW
 }
 
 /// <summary>An event in the list, with its colour (strip, time) and a soft tint of it (background).</summary>
-public sealed record EventRow(CalendarEvent Event, string Time, bool IsPast, Brush Color, Brush Soft);
+public sealed record EventRow(CalendarEvent Event, string Time, bool IsPast, Brush Color, Brush Soft)
+{
+    /// <summary>"15 dk"; null without a reminder.</summary>
+    public string? Remind => EventReminder.Label(Event.Remind);
+}
 
 /// <summary>One swatch in the colour picker.</summary>
 public sealed record ColorOption(string Key, Brush Brush);
+
+/// <summary>One choice in the reminder strip.</summary>
+public sealed record RemindOption(int? Minutes, string Text, string Tip, bool IsChosen);
 
 /// <summary>Calendar tab: a month view on the right, the selected day's events and their editor on the left.</summary>
 public partial class CalendarViewModel : ObservableObject
 {
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
-    private readonly EventStore _store;
-    private readonly List<CalendarEvent> _events;
+    private readonly EventService _events;
     private int _year, _month;
     private DateOnly _today;
     private Guid? _editingId;
@@ -47,6 +53,10 @@ public partial class CalendarViewModel : ObservableObject
     [ObservableProperty] private string _editColor = EventColors.Accent;
     [ObservableProperty] private Brush _editColorBrush = Brushes.Transparent;
 
+    [ObservableProperty] private int? _editRemind;
+    [ObservableProperty] private string _editRemindText = "";
+    [ObservableProperty] private IReadOnlyList<RemindOption> _remindOptions = [];
+
     public ObservableCollection<ColorOption> ColorOptions { get; } = [];
     private Color _accent = Color.FromRgb(0x2B, 0x6C, 0xDF);
 
@@ -56,10 +66,9 @@ public partial class CalendarViewModel : ObservableObject
     /// <summary>The grid shows another month (arrows), the selection stays where it was.</summary>
     public event Action? MonthShown;
 
-    public CalendarViewModel(EventStore store)
+    public CalendarViewModel(EventService events)
     {
-        _store = store;
-        _events = store.Load();
+        _events = events;
         _today = DateOnly.FromDateTime(DateTime.Now);
         _selectedDate = _today;
         ShowMonth(_today.Year, _today.Month);
@@ -105,7 +114,7 @@ public partial class CalendarViewModel : ObservableObject
     {
         (_year, _month) = (year, month);
         MonthTitle = new DateTime(year, month, 1).ToString("MMMM yyyy", Turkish);
-        var busy = _events.Select(e => e.Date).ToHashSet();
+        var busy = _events.All.Select(e => e.Date).ToHashSet();
         Days.Clear();
         foreach (var d in MonthGrid.Days(year, month))
             Days.Add(new DayCell(d, d == _today, d.Month == month,
@@ -117,7 +126,7 @@ public partial class CalendarViewModel : ObservableObject
         DayName = SelectedDate.ToString("dddd", Turkish).ToUpper(Turkish);
         var now = DateTime.Now;
         DayEvents.Clear();
-        foreach (var e in CalendarEvents.ForDay(_events, SelectedDate))
+        foreach (var e in CalendarEvents.ForDay(_events.All, SelectedDate))
             DayEvents.Add(new EventRow(e, $"{TimeInput.Format(e.Start)} – {TimeInput.Format(e.End)}",
                 SelectedDate.ToDateTime(e.End) <= now, BrushFor(e.Color), BrushFor(e.Color, 0x38)));
     }
@@ -156,6 +165,7 @@ public partial class CalendarViewModel : ObservableObject
         var (start, end) = EventRules.DefaultSlot(DateTime.Now, SelectedDate);
         EditTitle = "";
         EditColor = EventColors.Accent;
+        SetRemind(EventReminder.Default);
         SetTimes(start, end);
         IsEditing = true;
     }
@@ -166,6 +176,7 @@ public partial class CalendarViewModel : ObservableObject
         _editingId = row.Event.Id;
         EditTitle = row.Event.Title;
         EditColor = row.Event.Color ?? EventColors.Accent;
+        SetRemind(row.Event.Remind);
         SetTimes(row.Event.Start, row.Event.End);
         IsEditing = true;
     }
@@ -178,18 +189,26 @@ public partial class CalendarViewModel : ObservableObject
     {
         if (!TryReadEditor(out var start, out var end)) return;
         var color = EditColor == EventColors.Accent ? null : EditColor;
-        var ev = new CalendarEvent(_editingId ?? Guid.NewGuid(), SelectedDate, start, end, EditTitle.Trim(), color);
-        var i = _events.FindIndex(e => e.Id == ev.Id);
-        if (i >= 0) _events[i] = ev; else _events.Add(ev);
+        _events.Put(new CalendarEvent(_editingId ?? Guid.NewGuid(), SelectedDate, start, end, EditTitle.Trim(), color, EditRemind));
         IsEditing = false;
-        Persist();
+        ShowChanged();
     }
 
     [RelayCommand]
     private void Delete(EventRow row)
     {
-        _events.RemoveAll(e => e.Id == row.Event.Id);
-        Persist();
+        _events.Remove(row.Event.Id);
+        ShowChanged();
+    }
+
+    [RelayCommand]
+    private void PickRemind(RemindOption option) => SetRemind(option.Minutes);
+
+    private void SetRemind(int? minutes)
+    {
+        EditRemind = minutes;
+        EditRemindText = EventReminder.Long(minutes);
+        RemindOptions = EventReminder.Choices.Select(c => new RemindOption(c.Minutes, c.Short, c.Minutes == null ? "Hatırlatma yok" : c.Long, c.Minutes == minutes)).ToList();
     }
 
     /// <summary>
@@ -240,10 +259,8 @@ public partial class CalendarViewModel : ObservableObject
         return EventRules.CanSave(EditTitle, start, end);
     }
 
-    private void Persist()
+    private void ShowChanged()
     {
-        try { _store.Save(_events); }
-        catch (Exception ex) { Log.Error("calendar.save", ex); }
         ShowMonth(_year, _month); // event dots
         UpdateDay();
     }

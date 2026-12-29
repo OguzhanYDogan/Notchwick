@@ -32,6 +32,9 @@ public partial class NotchWindow
         {
             MiniName.Text = clock.Name;
             MiniTime.Show(clock.Text, clock.Value);
+            MiniRingArea.Visibility = clock.Colour == null ? Visibility.Visible : Visibility.Collapsed;
+            MiniDot.Visibility = clock.Colour == null ? Visibility.Collapsed : Visibility.Visible;
+            if (clock.Colour is { } colour) MiniDot.Fill = new SolidColorBrush(colour);
             MiniArc.Data = clock.Share < 0.002 ? null : MiniRing(Math.Min(clock.Share, 0.9999));
         }
         if ((before == null) != (clock == null) || before?.IsLast != clock?.IsLast) UpdateMini();
@@ -84,7 +87,14 @@ public partial class NotchWindow
             button.Click += (_, _) => Answered?.Invoke(answer);
             AlarmButtons.Children.Add(button);
         }
+        if (a.Colour is { } colour) AlarmBell.Stroke = Halo.BorderBrush = new SolidColorBrush(colour);
+        else
+        {
+            AlarmBell.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "AccentBrush");
+            Halo.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+        }
         Swing(a.Rings);
+        if (a.Colour != null) Nod();
 
         if (_alarming) return; // the next one, right after another
         _alarming = true;
@@ -131,6 +141,7 @@ public partial class NotchWindow
         var turn = (RotateTransform)AlarmBell.RenderTransform;
         turn.BeginAnimation(RotateTransform.AngleProperty, null);
         Halo.BeginAnimation(OpacityProperty, null);
+        Halo.Opacity = 0;
         if (!on) return;
         if (!SystemParameters.ClientAreaAnimation) { Halo.Opacity = 0.8; return; }
         Halo.Opacity = 0;
@@ -139,6 +150,18 @@ public partial class NotchWindow
         { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
         Halo.BeginAnimation(OpacityProperty, new DoubleAnimation(0.15, 1, TimeSpan.FromMilliseconds(750))
         { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+    }
+
+    /// <summary>For what is told once: the edge is lit and the bell swings a few times.</summary>
+    private void Nod()
+    {
+        Halo.Opacity = 0.9;
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var swing = new DoubleAnimationUsingKeyFrames { BeginTime = TimeSpan.FromMilliseconds(250) };
+        double[] angles = [14, -12, 9, -6, 3, 0];
+        for (var i = 0; i < angles.Length; i++)
+            swing.KeyFrames.Add(new EasingDoubleKeyFrame(angles[i], TimeSpan.FromMilliseconds(170 * (i + 1)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+        ((RotateTransform)AlarmBell.RenderTransform).BeginAnimation(RotateTransform.AngleProperty, swing);
     }
 
     /// <summary>After an answer the pointer has to leave the notch once before resting on it opens it again.</summary>
