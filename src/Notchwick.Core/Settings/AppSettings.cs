@@ -17,6 +17,8 @@ public class AppSettings
     public bool TintTaskbar { get; set; }
     /// <summary>The open notch bends a picture of the desktop behind it, taken each time it opens.</summary>
     public bool GlassRefraction { get; set; } = true;
+    /// <summary>GitHub is asked once a day for the latest version.</summary>
+    public bool CheckForUpdates { get; set; } = true;
     public int ClipboardLimit { get; set; } = 200;
     /// <summary>A key of AlarmSound; null or unknown is the default.</summary>
     public string? AlarmSound { get; set; }

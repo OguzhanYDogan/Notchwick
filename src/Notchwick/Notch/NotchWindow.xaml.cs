@@ -173,6 +173,13 @@ public partial class NotchWindow : Window
         }
     }
 
+    /// <summary>A dot on the settings button: there is something new to see there.</summary>
+    public void MarkSettings(bool on)
+    {
+        SettingsMark.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        _tabButtons[^1].ToolTip = on ? "Ayarlar, yeni sürüm var" : "Ayarlar";
+    }
+
     private void PlaceTabLens()
     {
         var index = Array.FindIndex(Tabs, t => t.Tab == ViewModel.SelectedTab);

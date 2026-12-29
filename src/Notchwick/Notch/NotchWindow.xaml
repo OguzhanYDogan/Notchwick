@@ -154,6 +154,9 @@
                     <StackPanel x:Name="TabBar" Orientation="Horizontal" HorizontalAlignment="Center" />
                     <Border Style="{StaticResource GlassTile}" Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Right" IsHitTestVisible="False" />
                     <Grid x:Name="SettingsCorner" Width="28" Height="28" HorizontalAlignment="Right" />
+                    <!-- A newer version is out -->
+                    <Ellipse x:Name="SettingsMark" Width="7" Height="7" Margin="0,2,2,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                             Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
                 </controls:LensHost>
                 <ContentControl x:Name="TabHost" Grid.Row="1" Margin="0,8,0,0" Focusable="False" />
             </Grid>

@@ -213,6 +213,8 @@ Dosyaları telefonunuza kablosuz gönderir. Telefona uygulama kurmak gerekmez.
   sonradan değişenleri izlemez.
 - Windows ile başlatma.
 - **Alarm sesi:** Damla, Kalimba ya da Şafak. Düğmeye basınca sıradaki ses seçilir ve çalar.
+- **Yeni sürüm haberi:** Yeni bir sürüm çıkınca ayarlar düğmesinde bir nokta belirir. Sürüm düğmesine basınca yenilikler ve
+  indirme sayfası açılır. Kapatılabilir.
 - Pano geçmişi sınırı ve geçmişi temizleme.
 - Windows bildirim baloncuklarını gizleme ve ses göstergesini notch'ta gösterme.
 - Kısayolların listesi.
@@ -317,6 +319,7 @@ Notchwick/
 │     ├─ Drawer/               dosya çekmecesi, paylaşım sunucusu, telefon sayfası, halkanın hareketi
 │     ├─ Geometry/             notch ölçüleri ve hover kuralları
 │     ├─ Stats/                CPU/GPU hesapları
+│     ├─ Updates/              yeni sürüm bilgisinin okunması
 │     ├─ Themes/               tema paletleri, vurgu rengi ve kontrast hesabı
 │     ├─ Glass/                camın arka planı ve gölgesi
 │     ├─ Motion/               merceklerin yay hareketi
@@ -347,7 +350,9 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 
 ## Gizlilik ve güvenlik
 
-- **Her şey yerelde kalır.** Notchwick internete hiçbir veri göndermez; dosya çekmecesi yalnızca ev ağınızda çalışır. Ayarlar, pano geçmişi,
+- **Her şey yerelde kalır.** Verileriniz internete gönderilmez; dosya çekmecesi yalnızca ev ağınızda çalışır. Tek internet
+  isteği, günde bir kez GitHub'a son sürümün sorulmasıdır: sizinle ilgili bilgi içermez, ama her istek gibi IP adresiniz
+  GitHub'a görünür. **Ayarlar → sürüm düğmesi → Yeni sürümü haber ver** ile kapatılır. Ayarlar, pano geçmişi,
   alarmlar ve etkinlikler `%AppData%\Notchwick` klasöründe tutulur.
 - **Pano geçmişi şifrelidir.** Metinler ve görseller Windows hesabınıza bağlı olarak şifrelenir; dosyaları başka
   bir hesap ya da bilgisayar açamaz.
@@ -404,8 +409,8 @@ The open notch bends the desktop behind it like glass, and filled controls follo
 version 2004 or later, or Windows 11, and no administrator rights. The installer is not code-signed, so Windows may show
 "Windows protected your PC": choose **More info → Run anyway**.
 
-The app's interface is in Turkish for now. Notchwick sends no data over the internet; the file drawer works within your
-own network only.
+The app's interface is in Turkish for now. Your data never leaves your computer; the file drawer works within your
+own network only. Once a day Notchwick asks GitHub for the latest version, which can be switched off in the settings.
 
 ---
 

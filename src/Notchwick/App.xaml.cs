@@ -105,7 +105,8 @@ public partial class App : Application
         if (Settings.HideWindowsBanners) Banners.SetActive(true);
         try { TaskbarTint = new TaskbarTintService(Settings.TintTaskbar, new WindowsModeService(Log.Folder)); }
         catch (Exception ex) { Log.Error("taskbar.init", ex); }
-        _settingsVm = new SettingsViewModel(Settings, SettingsStore, startup, Clipboard, Hotkeys, Banners, TaskbarTint);
+        Updates = new UpdateService(new Notchwick.Core.Updates.UpdateStore(Log.Folder), Settings);
+        _settingsVm = new SettingsViewModel(Settings, SettingsStore, startup, Clipboard, Hotkeys, Banners, TaskbarTint, Updates);
 
         try
         {
@@ -173,6 +174,11 @@ public partial class App : Application
         ShowMini();
         Clocks.Start();
         Events.Start();
+
+        void ShowUpdate() => Notch?.MarkSettings(Updates?.Newer != null);
+        Updates.Changed += ShowUpdate;
+        ShowUpdate();
+        Updates.Start();
     }
 
     /// <summary>A running clock comes before an event that is about to start.</summary>
@@ -329,6 +335,7 @@ public partial class App : Application
     public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
     public static ClockService? Clocks { get; private set; }
+    public static UpdateService? Updates { get; private set; }
     public static EventService? Events { get; private set; }
     public static DrawerViewModel? Drawer { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
@@ -410,7 +417,7 @@ public partial class App : Application
     {
         // First what must not be missed: Windows' own banners and the clipboard history. One failing step must
         // not keep the others from running.
-        IDisposable?[] parts = [Banners, Clipboard, Clocks, Events, TaskbarTint, _quit, Drawer, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
+        IDisposable?[] parts = [Banners, Clipboard, Clocks, Events, Updates, TaskbarTint, _quit, Drawer, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
             MediaOnScreen, _tray, _singleInstance, _legacyInstance];
         foreach (var part in parts)
         {
