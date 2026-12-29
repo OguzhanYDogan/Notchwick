@@ -63,9 +63,10 @@
                     <Ellipse x:Name="MiniMic" Width="7" Height="7" Margin="6,0,0,0" Fill="{DynamicResource DangerBrush}"
                              VerticalAlignment="Center" Visibility="Collapsed" />
                 </StackPanel>
-                <!-- A running timer, pomodoro or stopwatch: its ring and name -->
+                <!-- A running timer, pomodoro or stopwatch: its ring and name; an event to come: a dot in its colour -->
                 <StackPanel x:Name="MiniClockInfo" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Grid Width="16" Height="16">
+                    <Ellipse x:Name="MiniDot" Width="9" Height="9" Margin="2,0,1,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                    <Grid x:Name="MiniRingArea" Width="16" Height="16">
                         <Ellipse Width="14.6" Height="14.6" Stroke="{DynamicResource Overlay33Brush}" StrokeThickness="2.6" />
                         <Path x:Name="MiniArc" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Grid>

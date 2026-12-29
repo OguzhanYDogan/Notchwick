@@ -96,7 +96,8 @@ public partial class App : Application
         Drawer.Finished += OnDrawerFinished;
         Clocks = new ClockService(new Notchwick.Core.Clocks.ClockStore(Log.Folder), Settings, () => Meetings?.Current != null);
         _timeVm = new TimeViewModel(Clocks);
-        _calendarVm = new CalendarViewModel(new Notchwick.Core.Calendar.EventStore(Log.Folder));
+        Events = new EventService(new Notchwick.Core.Calendar.EventStore(Log.Folder), Clocks.Announce);
+        _calendarVm = new CalendarViewModel(Events);
         try { Hotkeys = new HotkeyService(Notchwick.Core.Settings.Hotkeys.Defaults); }
         catch (Exception ex) { Log.Error("hotkeys.init", ex); }
         Banners = new BannerService();
@@ -164,12 +165,18 @@ public partial class App : Application
 
         // Last: what was missed while Notchwick was closed is told at once.
         Clocks.AnnouncementChanged += () => Notch?.ShowAnnouncement(Clocks.Current);
-        Clocks.Changed += () => Notch?.ShowClock(Clocks.Mini());
-        Clocks.Ticked += () => Notch?.ShowClock(Clocks.Mini());
+        Clocks.Changed += ShowMini;
+        Clocks.Ticked += ShowMini;
+        Events.Changed += ShowMini;
+        ThemeService.Changed += ShowMini; // an event's dot has a colour of its own
         Notch.Answered += Clocks.Reply;
-        Notch.ShowClock(Clocks.Mini());
+        ShowMini();
         Clocks.Start();
+        Events.Start();
     }
+
+    /// <summary>A running clock comes before an event that is about to start.</summary>
+    private static void ShowMini() => Notch?.ShowClock(Clocks?.Mini() ?? Events?.Mini());
 
     /// <summary>The hand is on the phone, not on the mouse: the notch stays open for as long as there is something to see.</summary>
     private static void HoldForDrawer(NotchViewModel vm)
@@ -322,6 +329,7 @@ public partial class App : Application
     public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
     public static ClockService? Clocks { get; private set; }
+    public static EventService? Events { get; private set; }
     public static DrawerViewModel? Drawer { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
     public static MeetingService? Meetings { get; private set; }
@@ -402,7 +410,7 @@ public partial class App : Application
     {
         // First what must not be missed: Windows' own banners and the clipboard history. One failing step must
         // not keep the others from running.
-        IDisposable?[] parts = [Banners, Clipboard, Clocks, TaskbarTint, _quit, Drawer, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
+        IDisposable?[] parts = [Banners, Clipboard, Clocks, Events, TaskbarTint, _quit, Drawer, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
             MediaOnScreen, _tray, _singleInstance, _legacyInstance];
         foreach (var part in parts)
         {

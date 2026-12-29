@@ -73,7 +73,13 @@
                                             Background="{Binding Color}" />
                                     <StackPanel Margin="16,5,0,6">
                                         <TextBlock Text="{Binding Event.Title}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding Time}" FontSize="11" Foreground="{Binding Color}" />
+                                        <StackPanel Orientation="Horizontal" TextElement.FontSize="11" TextElement.Foreground="{Binding Color}">
+                                            <TextBlock Text="{Binding Time}" />
+                                            <StackPanel x:Name="Remind" Orientation="Horizontal" Margin="8,0,0,0">
+                                                <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="0,0,3,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Remind}" />
+                                            </StackPanel>
+                                        </StackPanel>
                                     </StackPanel>
                                     <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="11" Padding="6"
                                             VerticalAlignment="Center" Margin="0,0,2,0" ToolTip="Sil"
@@ -84,6 +90,9 @@
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding IsPast}" Value="{StaticResource True}">
                                     <Setter TargetName="Event" Property="Opacity" Value="0.5" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Remind}" Value="{x:Null}">
+                                    <Setter TargetName="Remind" Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>
@@ -173,7 +182,16 @@
                         <Button Style="{StaticResource StepArrow}" Content="&#xE70D;" CommandParameter="EndMinute-" ToolTip="10 dk" />
                     </StackPanel>
                 </Grid>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,-8,0">
+                <Grid Margin="0,2,0,0">
+                <!-- When it is told; opens a strip of choices over this row -->
+                <Button x:Name="RemindButton" Style="{StaticResource GlassButton}" HorizontalAlignment="Left" Height="26" Padding="8,0,9,1"
+                        ToolTip="Hatırlatma" Click="Remind_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="RemindBell" Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,1,5,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding EditRemindText}" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <StackPanel x:Name="EditorButtons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,-8,0">
                     <Button Style="{StaticResource RowButton}" Command="{Binding CancelCommand}">
                         <TextBlock Text="İptal" FontSize="12" Foreground="{DynamicResource SubTextBrush}" />
                     </Button>
@@ -181,6 +199,35 @@
                         <TextBlock Text="Kaydet" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CalAccent}" />
                     </Button>
                 </StackPanel>
+                <Border x:Name="RemindFrame" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center" Width="60" Height="28" CornerRadius="14"
+                        ClipToBounds="True" Background="{DynamicResource BgBrush}" BorderBrush="{DynamicResource Overlay40Brush}" BorderThickness="1">
+                    <ItemsControl x:Name="RemindChoices" ItemsSource="{Binding RemindOptions}" Opacity="0" Width="196" HorizontalAlignment="Left" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Choice" CornerRadius="11" Margin="1,2" Background="Transparent" Cursor="Hand" Tag="{Binding}" ToolTip="{Binding Tip}"
+                                        MouseLeftButtonUp="RemindChoice_Click">
+                                    <TextBlock x:Name="ChoiceText" Text="{Binding Text}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <Trigger SourceName="Choice" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Choice" Property="Background" Value="{DynamicResource Overlay22Brush}" />
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding IsChosen}" Value="{StaticResource True}">
+                                        <Setter TargetName="Choice" Property="Background" Value="{DynamicResource CalAccent}" />
+                                        <Setter TargetName="ChoiceText" Property="Foreground" Value="{DynamicResource CalOnAccent}" />
+                                        <Setter TargetName="ChoiceText" Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                </Grid>
             </StackPanel>
 
             <Button x:Name="AddButton" Grid.Row="3" Style="{StaticResource RowButton}" HorizontalAlignment="Left" Margin="-8,2,0,-6"

@@ -4,7 +4,11 @@ using System.Text.Json;
 namespace Notchwick.Core.Calendar;
 
 /// <param name="Color">A key from <see cref="EventColors.Palette"/>; null (and files from before colours) means the accent.</param>
-public sealed record CalendarEvent(Guid Id, DateOnly Date, TimeOnly Start, TimeOnly End, string Title, string? Color = null);
+/// <param name="Remind">Minutes before the start; null (and files from before reminders) means none.</param>
+/// <param name="Told">The reminder has been given.</param>
+/// <param name="Again">It is to be told once more, when it starts.</param>
+public sealed record CalendarEvent(Guid Id, DateOnly Date, TimeOnly Start, TimeOnly End, string Title, string? Color = null,
+    int? Remind = null, bool Told = false, bool Again = false);
 
 /// <summary>Colours an event can have: the Windows accent first, then vivid colours that read on the dark glass.</summary>
 public static class EventColors

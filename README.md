@@ -122,6 +122,8 @@ koyulaşır. Buradaki görsellerde vurgu rengi mavi.
   - Başlık, saat ve dakika için oklu kutular (saat 1, dakika 10 adım; ara değerler elle yazılır).
   - Yeni etkinliğe akıllı varsayılan saat: bugün için bir sonraki tam saat, diğer günler için 09:00.
   - Renk noktasından açılan ince bir şeritte vurgu rengi ve 7 canlı renk.
+- **Hatırlatma:** Etkinlik vaktinde ya da 5, 15, 30 dakika, 1 saat önce haber verilir. Notch genişler ve bir kez kısa çalar;
+  kapalı notch, etkinlik başlayana kadar kalan dakikayı sayar.
 - Etkinliği olan günler ay görünümünde bir noktayla işaretlenir; geçmiş etkinlikler soluklaşır.
 - Etkinlikler yerelde, Notchwick'in kendi dosyasında saklanır.
 
@@ -391,7 +393,7 @@ The open notch bends the desktop behind it like glass, and filled controls follo
 
 - **Media:** cover, progress, playback buttons and the volume of the playing app
 - **Notifications:** the Windows notification center, with swipe to delete
-- **Calendar:** month view and your own events, stored on your computer
+- **Calendar:** month view and your own events with reminders, stored on your computer
 - **Time:** timer, pomodoro, stopwatch and alarms; the countdown stays visible in the closed notch
 - **Clipboard history:** text and images, searchable and encrypted; password manager content is skipped
 - **File drawer:** drop files on the notch and download them on your phone by scanning a QR code (same network, no app)
