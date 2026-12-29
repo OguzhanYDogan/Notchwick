@@ -6,7 +6,7 @@ float4 Bead : register(c1);     // centre x, y, half width, half height (0 = hid
 float4 BeadMove : register(c2); // direction × energy (x, y), energy (0-1), magnification
 float4 Row : register(c3);
 float4 RowMove : register(c4);
-float4 Pointer : register(c5);  // cursor x, y, how much it lights (0-1)
+float4 Pointer : register(c5);  // cursor x, y, how much it lights (0-1), corner radius of the pill (0 = round ends)
 
 float4 src(float2 p) { return tex2Dlod(Input, float4(p / Frame.xy, 0, 0)); }
 
@@ -14,9 +14,9 @@ float4 over(float4 c, float3 colour, float a) { a = saturate(a); return c * (1 -
 
 float3 spectrum(float a) { return 0.55 + 0.45 * cos(6.283 * (float3(0, 0.33, 0.67) + a)); }
 
-float4 lens(float4 c, float2 p, float4 L, float2 v, float energy, float zoom, float bezel, float thick, float glow)
+float4 lens(float4 c, float2 p, float4 L, float2 v, float energy, float zoom, float bezel, float thick, float glow, float corner)
 {
-    float r = min(L.z, L.w);
+    float r = min(min(L.z, L.w), corner);
     float2 q = p - L.xy, core = L.zw - r;
     float2 near = q - clamp(q, -core, core);
     float dist = length(near), d = dist - r;
@@ -60,9 +60,9 @@ float4 main(float2 uv : TEXCOORD) : COLOR
     float2 p = uv * Frame.xy;
     float4 c = src(p);
     float4 plain = c;
-    c = lens(c, p, Bead, BeadMove.xy, BeadMove.z, BeadMove.w, 11, 11, 0.24);
+    c = lens(c, p, Bead, BeadMove.xy, BeadMove.z, BeadMove.w, 11, 11, 0.24, 999);
     c = lerp(plain, c, step(0.5, Bead.z));
     // The pill scrolls with the list, so it ends where the list does.
-    float4 l = lens(c, p, Row, RowMove.xy, RowMove.z, RowMove.w, 5, 5, 0.07);
+    float4 l = lens(c, p, Row, RowMove.xy, RowMove.z, RowMove.w, 5, 5, 0.07, Pointer.w > 0 ? Pointer.w : 999);
     return lerp(c, l, step(0.5, Row.z) * smoothstep(Frame.w - 2, Frame.w + 2, p.y));
 }

@@ -200,7 +200,8 @@ Dosyaları telefonunuza kablosuz gönderir. Telefona uygulama kurmak gerekmez.
 
 <img src="docs/images/controls.png" alt="Notchwick kontrol paneli sekmesi" width="560">
 
-- Parlaklık ve ses için alttan dolan dikey kapsüller.
+- Parlaklık ve ses için dikey çubuklar: içlerindeki renkli cam seviyeyle yükselir, ses kapalıyken griye döner.
+- Düğmeler kalın camdandır; açılınca renk simgeden yayılır.
 - Wi-Fi, Bluetooth, Gece ışığı, Sustur, Odaklanma ve Harici ekran kutucukları.
 - Güç modu seçici: **Pil · Dengeli · Performans**.
 

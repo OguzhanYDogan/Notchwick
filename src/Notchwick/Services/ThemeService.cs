@@ -39,11 +39,13 @@ public static class ThemeService
         Accent = ReadAccent(t);
         Set("AccentBrush", Accent.Color);
         Set("OnAccentBrush", Accent.On);
+        Set("AccentGlassBrush", Accent.Glass);
         // A start button: in the accent colour, unless that looks like pause or end
         var clash = AccentClash.With(Accent.Color);
         Set("GoBrush", clash ? t.Text : Accent.Color);
         Set("OnGoBrush", clash ? t.Background : Accent.On);
         Set("SwitchKnobBrush", t.Knob);
+        Set("LevelTrackBrush", t.LevelTrack ?? "#000000", t.LevelTrack != null ? (byte)0x8C : (byte)0);
         // The floor under a rolled-back row
         Set("FloorBrush", "#000000", t.IsLight ? (byte)0x21 : (byte)0x4D);
         Set("FloorEdgeBrush", "#000000", t.IsLight ? (byte)0x1C : (byte)0x40);
@@ -62,6 +64,9 @@ public static class ThemeService
         // Glass surfaces lie on the notch's own glass: thin shades instead of a second sheet
         Set("GlassTileBrush", t.Overlay, (byte)(Core.Glass.Backdrop.TileShade(t) * 255));
         Set("GlassTileHoverBrush", t.Overlay, t.IsLight ? (byte)0x1C : (byte)0x26);
+        // Thick glass: milky on light themes, where a dark shade and its glow would look dirty
+        Set("ThickGlassBrush", "#FFFFFF", t.IsLight ? (byte)0x5C : (byte)(Core.Glass.Backdrop.TileShade(t) * 255));
+        Set("ThickGlassHoverBrush", "#FFFFFF", t.IsLight ? (byte)0x8C : (byte)0x26);
         Set("AccentSoftBrush", Accent.Color, (byte)(Accent.Soft * 255));
         Set("AccentSoftHoverBrush", Accent.Color, (byte)(Accent.SoftHover * 255));
         Set("AccentEdgeBrush", Accent.Color, 0xB0);

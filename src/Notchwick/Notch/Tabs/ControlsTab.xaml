@@ -4,71 +4,6 @@
              xmlns:controls="clr-namespace:Notchwick.Controls"
              xmlns:power="clr-namespace:Notchwick.Core.Power;assembly=Notchwick.Core">
     <UserControl.Resources>
-        <!-- Quick-settings tile: its icon badge and edge take the accent when Tag is True -->
-        <Style x:Key="ToggleTile" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <controls:GlassPanel x:Name="Bg" Style="{StaticResource RaisedGlass}" CornerRadius="32" Padding="18,9,12,10">
-                            <ContentPresenter />
-                        </controls:GlassPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource GlassTileHoverBrush}" />
-                            </Trigger>
-                            <Trigger Property="Tag" Value="{StaticResource True}">
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-                                <Setter TargetName="Bg" Property="BodyEdge" Value="{DynamicResource AccentEdgeBrush}" />
-                            </Trigger>
-                            <MultiTrigger>
-                                <MultiTrigger.Conditions>
-                                    <Condition Property="Tag" Value="{StaticResource True}" />
-                                    <Condition Property="IsMouseOver" Value="True" />
-                                </MultiTrigger.Conditions>
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AccentSoftHoverBrush}" />
-                            </MultiTrigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="TileIcon" TargetType="Label">
-            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="DockPanel.Dock" Value="Top" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Label">
-                        <Border x:Name="Badge" Width="24" Height="24" CornerRadius="12" Background="{DynamicResource Overlay22Brush}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}" Value="{StaticResource True}">
-                                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                            </DataTrigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="TileLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
-        <Style x:Key="TileSub" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Opacity" Value="0.8" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
-
         <!-- Segment of the power-mode switch; the lens over it marks the chosen one -->
         <Style x:Key="Segment" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}" />
@@ -113,7 +48,17 @@
                        x:Name="NoBrightness" />
         </Grid>
         <controls:GlassSlider x:Name="VolumeSlider" Grid.Column="2" Orientation="Vertical" Value="{Binding Volume}" Tag="{Binding VolumeGlyph}"
-                IsEnabled="{Binding HasVolume}" ToolTip="Ses" />
+                IsEnabled="{Binding HasVolume}" ToolTip="Ses">
+            <controls:GlassSlider.Style>
+                <Style TargetType="controls:GlassSlider" BasedOn="{StaticResource {x:Type controls:GlassSlider}}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Muted}" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource QuietLevelBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </controls:GlassSlider.Style>
+        </controls:GlassSlider>
 
         <Grid Grid.Column="4">
             <Grid.RowDefinitions>
@@ -131,62 +76,19 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Button Style="{StaticResource ToggleTile}" Tag="{Binding WifiOn}" Command="{Binding ToggleWifiCommand}">
-                <DockPanel>
-                    <Label Style="{StaticResource TileIcon}" Content="&#xE701;" />
-                    <StackPanel VerticalAlignment="Bottom">
-                        <TextBlock Style="{StaticResource TileLabel}" Text="Wi-Fi" />
-                        <TextBlock Style="{StaticResource TileSub}" Text="{Binding WifiSub}" />
-                    </StackPanel>
-                </DockPanel>
-            </Button>
-            <Button Grid.Column="2" Style="{StaticResource ToggleTile}" Tag="{Binding BluetoothOn}" Command="{Binding ToggleBluetoothCommand}">
-                <DockPanel>
-                    <Label Style="{StaticResource TileIcon}" Content="&#xE702;" />
-                    <StackPanel VerticalAlignment="Bottom">
-                        <TextBlock Style="{StaticResource TileLabel}" Text="Bluetooth" />
-                        <TextBlock Style="{StaticResource TileSub}" Text="{Binding BluetoothSub}" />
-                    </StackPanel>
-                </DockPanel>
-            </Button>
-            <Button Grid.Column="4" Style="{StaticResource ToggleTile}" Tag="{Binding NightLightOn}" Command="{Binding ToggleNightLightCommand}">
-                <DockPanel>
-                    <Label Style="{StaticResource TileIcon}" Content="&#xE708;" />
-                    <StackPanel VerticalAlignment="Bottom">
-                        <TextBlock Style="{StaticResource TileLabel}" Text="Gece ışığı" />
-                        <TextBlock Style="{StaticResource TileSub}" Text="{Binding NightLightSub}" />
-                    </StackPanel>
-                </DockPanel>
-            </Button>
-            <Button Grid.Row="2" Style="{StaticResource ToggleTile}" Command="{Binding OpenFocusCommand}">
-                <DockPanel>
-                    <Label Style="{StaticResource TileIcon}" Content="&#xE916;" />
-                    <StackPanel VerticalAlignment="Bottom">
-                        <TextBlock Style="{StaticResource TileLabel}" Text="Odaklanma" />
-                        <TextBlock Style="{StaticResource TileSub}" Text="Ayarlar" />
-                    </StackPanel>
-                </DockPanel>
-            </Button>
-            <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource ToggleTile}" Tag="{Binding Muted}" Command="{Binding ToggleMuteCommand}">
-                <DockPanel>
-                    <Label Style="{StaticResource TileIcon}" Content="&#xE74F;" />
-                    <StackPanel VerticalAlignment="Bottom">
-                        <TextBlock Style="{StaticResource TileLabel}" Text="Sustur" />
-                        <TextBlock Style="{StaticResource TileSub}" Text="{Binding MuteSub}" />
-                    </StackPanel>
-                </DockPanel>
-            </Button>
-            <Button Grid.Row="2" Grid.Column="4" Style="{StaticResource ToggleTile}" Command="{Binding OpenBatteryCommand}">
-                <DockPanel>
-                    <Label Style="{StaticResource TileIcon}" Content="&#xE83F;" />
-                    <StackPanel VerticalAlignment="Bottom">
-                        <TextBlock Style="{StaticResource TileLabel}" Text="{Binding BatteryText}" />
-                        <TextBlock Style="{StaticResource TileSub}" Text="{Binding BatterySub}" />
-                    </StackPanel>
-                </DockPanel>
-            </Button>
+            <controls:GlassTile Icon="&#xE701;" Content="Wi-Fi" Sub="{Binding WifiSub}" IsOn="{Binding WifiOn, TargetNullValue=False}" Command="{Binding ToggleWifiCommand}" />
+            <controls:GlassTile Grid.Column="2" Icon="&#xE702;" Content="Bluetooth" Sub="{Binding BluetoothSub}" IsOn="{Binding BluetoothOn, TargetNullValue=False}"
+                                Command="{Binding ToggleBluetoothCommand}" />
+            <controls:GlassTile Grid.Column="4" Icon="&#xE708;" Content="Gece ışığı" Sub="{Binding NightLightSub}" IsOn="{Binding NightLightOn, TargetNullValue=False}"
+                                Command="{Binding ToggleNightLightCommand}" />
+            <controls:GlassTile Grid.Row="2" Icon="&#xE916;" Content="Odaklanma" Sub="Ayarlar" Command="{Binding OpenFocusCommand}" />
+            <controls:GlassTile Grid.Row="2" Grid.Column="2" Icon="&#xE74F;" Content="Sustur" Sub="{Binding MuteSub}" IsOn="{Binding Muted}"
+                                Command="{Binding ToggleMuteCommand}" />
+            <controls:GlassTile Grid.Row="2" Grid.Column="4" Icon="&#xE83F;" Content="{Binding BatteryText}" Sub="{Binding BatterySub}"
+                                Command="{Binding OpenBatteryCommand}" />
 
-            <controls:GlassPanel Grid.Row="4" Grid.ColumnSpan="5" Style="{StaticResource RaisedGlass}" CornerRadius="17" />
+            <!-- Only a faint ground, without an edge: the lens is the glass here -->
+            <Border Grid.Row="4" Grid.ColumnSpan="5" Margin="4" CornerRadius="13" Background="{DynamicResource GlassTileBrush}" />
             <controls:LensHost x:Name="PowerLens" Grid.Row="4" Grid.ColumnSpan="5">
                 <Border x:Name="PowerPlain" Margin="0" HorizontalAlignment="Left" CornerRadius="14" Height="28" Background="{DynamicResource Overlay26Brush}" />
                 <UniformGrid x:Name="Segments" Columns="3">

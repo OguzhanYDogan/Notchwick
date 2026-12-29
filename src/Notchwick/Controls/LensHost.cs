@@ -25,6 +25,13 @@ public sealed class LensHost : Grid
         public double HalfWidth { get; set; }
         public double HalfHeight { get; set; }
         public bool Visible { get; set; }
+        /// <summary>Of the flat lens only; 0 makes its ends round.</summary>
+        public double Corner { get; set; }
+        /// <summary>
+        /// Set for a column that stands on this height: only its upper end moves, half as fast as its centre says, and
+        /// it neither magnifies nor stretches. <see cref="HalfHeight"/> is then not used.
+        /// </summary>
+        public double? Floor { get; set; }
         /// <summary>Added to the height it is drawn at, without movement (scrolling).</summary>
         public double Shift { get; set; }
 
@@ -44,6 +51,8 @@ public sealed class LensHost : Grid
             var velocity = new Vector(X.Velocity, Y.Velocity) / fullSpeed;
             if (velocity.Length > 1) velocity.Normalize();
             double vx = Math.Abs(velocity.X), vy = Math.Abs(velocity.Y);
+            if (Floor is { } floor)
+                return (new Point4D(X.Value, Y.Value, HalfWidth + press, floor - Y.Value), new Point4D(0, velocity.Y, Math.Min(1, velocity.Length), 1));
             // At most 8 px longer, so a wide pill does not swell.
             double w = HalfWidth + press * 3 + Math.Min(HalfWidth * 0.32, 8) * vx - Math.Min(HalfWidth * 0.1, 4) * vy;
             double h = HalfHeight + press * 2 + Math.Min(HalfHeight * 0.32, 6) * vy - Math.Min(HalfHeight * 0.1, 3) * vx;
@@ -148,7 +157,7 @@ public sealed class LensHost : Grid
             _effect.Frame = new Point4D(ActualWidth, ActualHeight, ThemeService.Current.IsLight ? 1 : 0, PillTop);
             (_effect.Bead, _effect.BeadMove) = Bead.Draw();
             (_effect.Row, _effect.RowMove) = Pill.Draw();
-            _effect.Pointer = new Point4D(_cursor.X, _cursor.Y, Math.Clamp(_pointer.Value, 0, 1), 0);
+            _effect.Pointer = new Point4D(_cursor.X, _cursor.Y, Math.Clamp(_pointer.Value, 0, 1), Pill.Corner);
         }
         Drawn?.Invoke();
     }
