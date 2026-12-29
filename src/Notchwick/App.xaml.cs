@@ -82,12 +82,18 @@ public partial class App : Application
         {
             if (args.PropertyName == nameof(NotchViewModel.IsExpanded)) OnExpandedChanged(vm.IsExpanded);
             if (args.PropertyName is nameof(NotchViewModel.IsExpanded) or nameof(NotchViewModel.SelectedTab))
+            {
                 UpdateStatsActive(vm);
+                HoldForDrawer(vm);
+            }
         };
         _ = Media.StartAsync();
 
         Clipboard = new ClipboardService(new ClipboardStore(Log.Folder), Settings.ClipboardLimit);
         _clipboardVm = new ClipboardViewModel(Clipboard);
+        Drawer = new DrawerViewModel();
+        Drawer.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(DrawerViewModel.Phase)) HoldForDrawer(vm); };
+        Drawer.Finished += OnDrawerFinished;
         _calendarVm = new CalendarViewModel(new Notchwick.Core.Calendar.EventStore(Log.Folder));
         try { Hotkeys = new HotkeyService(Notchwick.Core.Settings.Hotkeys.Defaults); }
         catch (Exception ex) { Log.Error("hotkeys.init", ex); }
@@ -126,6 +132,9 @@ public partial class App : Application
 
         Notch = new NotchWindow(vm, CreateTab) { RefractsDesktop = Settings.GlassRefraction };
         _settingsVm.GlassRefractionChanged += () => { if (Notch != null) Notch.RefractsDesktop = Settings.GlassRefraction; };
+        Notch.FilesOver += over => Drawer.IsOver = over && Drawer.CanDrop;
+        Notch.CanDrop = () => Drawer.CanDrop;
+        Notch.FilesDropped += Drawer.Drop;
         Notch.Closed += (_, _) => ExitApp(); // asked to close from outside, e.g. by an installer
         Notch.Show();
         Hotkeys?.On(Notchwick.Core.Settings.HotkeyAction.ToggleNotch, () => Notch?.Toggle());
@@ -149,6 +158,22 @@ public partial class App : Application
         Notifications.Arrived += n => Notch?.ShowNotification(n);
         Notifications.Start();
         CreateTray();
+    }
+
+    /// <summary>The hand is on the phone, not on the mouse: the notch stays open for as long as there is something to see.</summary>
+    private static void HoldForDrawer(NotchViewModel vm)
+    {
+        if (!vm.IsExpanded || vm.SelectedTab != NotchTab.Drawer || Drawer is not { } drawer) return;
+        if (drawer.Phase == DrawerPhase.Code) Notch?.HoldOpen(TimeSpan.FromMinutes(11));
+        else if (drawer.Phase == DrawerPhase.Sending) Notch?.HoldOpen(TimeSpan.Zero, untilVisited: true);
+        else if (drawer.Phase is DrawerPhase.Done or DrawerPhase.Failed) Notch?.HoldOpen(TimeSpan.FromSeconds(6));
+    }
+
+    /// <summary>Tells it with a banner when the drawer is not on screen.</summary>
+    private static void OnDrawerFinished(string text)
+    {
+        if (Drawer?.IsWatched == true) return;
+        Notch?.ShowNotification(new NotificationInfo(0, "Dosya çekmecesi", text, "Telefonunuzun İndirilenler klasöründe", null, DateTimeOffset.Now));
     }
 
     private void OnVolumeKey(Notchwick.Core.Media.VolumeKey key)
@@ -284,6 +309,7 @@ public partial class App : Application
     public static MediaOnScreenService? MediaOnScreen { get; private set; }
     public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
+    public static DrawerViewModel? Drawer { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
     public static MeetingService? Meetings { get; private set; }
     public static TeamsMicService? TeamsMic { get; private set; }
@@ -319,6 +345,7 @@ public partial class App : Application
         NotchTab.Notifications => new NotificationsTab(_notificationsVm!),
         NotchTab.Calendar => new CalendarTab(_calendarVm!),
         NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
+        NotchTab.Drawer => new DrawerTab(Drawer!),
         NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
         NotchTab.System => new SystemTab(_systemVm!),
         NotchTab.Controls => new ControlsTab(_controlsVm!),
@@ -361,7 +388,7 @@ public partial class App : Application
     {
         // First what must not be missed: Windows' own banners and the clipboard history. One failing step must
         // not keep the others from running.
-        IDisposable?[] parts = [Banners, Clipboard, TaskbarTint, _quit, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
+        IDisposable?[] parts = [Banners, Clipboard, TaskbarTint, _quit, Drawer, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
             MediaOnScreen, _tray, _singleInstance, _legacyInstance];
         foreach (var part in parts)
         {

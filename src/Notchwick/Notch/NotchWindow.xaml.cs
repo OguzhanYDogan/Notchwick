@@ -24,6 +24,7 @@ public partial class NotchWindow : Window
         (NotchTab.Notifications, "\uEA8F", "Bildirimler"),
         (NotchTab.Calendar, "\uE787", "Takvim"),
         (NotchTab.Clipboard, "", "Pano"),
+        (NotchTab.Drawer, "", "Dosya çekmecesi"),
         (NotchTab.Audio, "", "Ses cihazları"),
         (NotchTab.System, "", "Sistem"),
         (NotchTab.Controls, "", "Kontrol paneli"),
@@ -58,6 +59,19 @@ public partial class NotchWindow : Window
     /// <summary>Opened by hotkey or tray menu: kept open until the cursor has been over it once.</summary>
     private bool _awaitingVisit;
 
+    private DateTime _holdUntil;
+
+    /// <summary>
+    /// Keeps the open notch open without the cursor: for a time, or (for something to be watched) until the cursor has
+    /// been over it once. Ends when the notch closes or another tab is chosen.
+    /// </summary>
+    public void HoldOpen(TimeSpan time, bool untilVisited = false)
+    {
+        if (!ViewModel.IsExpanded) return;
+        _holdUntil = DateTime.UtcNow + time;
+        _awaitingVisit = untilVisited && !CursorInsidePill();
+    }
+
     public NotchWindow(NotchViewModel vm, Func<NotchTab, FrameworkElement>? tabFactory = null)
     {
         InitializeComponent();
@@ -67,6 +81,7 @@ public partial class NotchWindow : Window
         BuildTabBar();
         TabLens.Place = PlaceTabLens;
         InitGlass();
+        InitDrop();
         Reposition();
         vm.PropertyChanged += (_, e) =>
         {
@@ -138,6 +153,12 @@ public partial class NotchWindow : Window
         foreach (var (tab, glyph, tip) in Tabs)
         {
             var b = new Button { Content = glyph, ToolTip = tip, Style = (Style)FindResource("TabButton"), Tag = false };
+            if (tab == NotchTab.Drawer)
+            {
+                var icon = new System.Windows.Shapes.Path { Style = (Style)FindResource("DrawerIcon") };
+                icon.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new System.Windows.Data.Binding(nameof(Foreground)) { Source = b });
+                b.Content = icon;
+            }
             b.Click += (_, _) => ViewModel.SelectedTab = tab;
             TabBar.Children.Add(b);
         }
@@ -166,6 +187,7 @@ public partial class NotchWindow : Window
             };
             _tabViews[tab] = view;
         }
+        _holdUntil = default;
         TabHost.Content = view;
         TabLens.Move();
     }
@@ -451,7 +473,7 @@ public partial class NotchWindow : Window
         else { _insideSince = null; _outsideSince ??= now; }
 
         if (!ViewModel.IsExpanded && inside && now - _insideSince >= OpenDelay) SetExpanded(true);
-        else if (ViewModel.IsExpanded && NotchHover.ShouldClose(inside, Pinned, _awaitingVisit, now - (_outsideSince ?? now)))
+        else if (ViewModel.IsExpanded && NotchHover.ShouldClose(inside, Pinned || now < _holdUntil, _awaitingVisit, now - (_outsideSince ?? now)))
             SetExpanded(false);
     }
 
@@ -480,6 +502,7 @@ public partial class NotchWindow : Window
         {
             Pinned = false;
             _awaitingVisit = false;
+            _holdUntil = default;
             if (_hwnd != 0) NativeMethods.AddExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
             var fade = new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(120)));
             fade.Completed += (_, _) =>

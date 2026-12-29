@@ -36,6 +36,15 @@
         </Setter>
     </Style>
 
+    <!-- An open drawer; the icon font has none -->
+    <Style x:Key="DrawerIcon" TargetType="Path">
+        <Setter Property="Data" Value="M 1,9 L 4,1 H 14 L 17,9 V 15 H 1 Z M 1,9 H 5.5 L 7,12 H 11 L 12.5,9 H 17" />
+        <Setter Property="StrokeThickness" Value="1.2" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+    </Style>
+
     <!-- Tab icon in the notch's tab bar; Tag="True" marks the selected one. No box on hover: only the icon lights up. -->
     <Style x:Key="TabButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
         <Setter Property="Width" Value="34" />
