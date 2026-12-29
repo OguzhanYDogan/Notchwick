@@ -60,7 +60,7 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 
 Çubukların, anahtarların, açık düğmelerin ve takvimin rengi temadan değil **Windows'un vurgu renginden** gelir
 (Ayarlar → Kişiselleştirme → Renkler). Orada değiştirince notch da hemen değişir; renk temaya göre açılır ya da
-koyulaşır. Buradaki görsellerde vurgu rengi camgöbeği.
+koyulaşır. Buradaki görsellerde vurgu rengi mavi.
 
 ---
 
@@ -138,12 +138,17 @@ koyulaşır. Buradaki görsellerde vurgu rengi camgöbeği.
 
 ### Dosya çekmecesi
 
+<img src="docs/images/drawer.png" alt="Notchwick dosya çekmecesi: üç dosya ve Telefona gönder düğmesi" width="560">
+
 Dosyaları telefonunuza kablosuz gönderir. Telefona uygulama kurmak gerekmez.
 
 1. Dosyaları notch'un üstüne sürükleyin; notch kendiliğinden açılır. Dosyalar kopyalanmaz, yalnızca yerleri hatırlanır.
 2. **Telefona gönder**'e basın ve telefonunuzun kamerasını QR koda tutun.
 3. Açılan sayfadan dosyaları tek tek ya da topluca zip olarak indirin. İlerleme notch'taki cam halkada görünür.
 
+<img src="docs/images/drawer-qr.png" alt="Çekmecede QR kod" width="410"> <img src="docs/images/drawer-ring.png" alt="Aktarımın ilerlemesini gösteren cam halka" width="410">
+
+- Telefonda açılan sayfa, Notchwick'te seçili temanın ve Windows vurgu renginin renklerini kullanır.
 - Telefon ve bilgisayar aynı ağda olmalıdır. Windows'ta *Ortak* olarak işaretli ağlarda paylaşım açılmaz.
 - İlk gönderimde Windows Güvenlik Duvarı izin sorabilir: **özel ağlar** için izin verin.
 - Gönderim bitince çekmece boşalır; **Geri al** dosyaları yerine koyar. Notchwick kapanınca liste silinir.
