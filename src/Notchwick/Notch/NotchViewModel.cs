@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Notchwick.Notch;
 
-public enum NotchTab { Media, Notifications, Calendar, Clipboard, Drawer, Audio, System, Controls, Settings }
+public enum NotchTab { Media, Notifications, Calendar, Time, Clipboard, Drawer, Audio, System, Controls, Settings }
 
 public partial class NotchViewModel : ObservableObject
 {

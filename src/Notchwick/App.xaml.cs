@@ -94,6 +94,8 @@ public partial class App : Application
         Drawer = new DrawerViewModel();
         Drawer.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(DrawerViewModel.Phase)) HoldForDrawer(vm); };
         Drawer.Finished += OnDrawerFinished;
+        Clocks = new ClockService(new Notchwick.Core.Clocks.ClockStore(Log.Folder), Settings, () => Meetings?.Current != null);
+        _timeVm = new TimeViewModel(Clocks);
         _calendarVm = new CalendarViewModel(new Notchwick.Core.Calendar.EventStore(Log.Folder));
         try { Hotkeys = new HotkeyService(Notchwick.Core.Settings.Hotkeys.Defaults); }
         catch (Exception ex) { Log.Error("hotkeys.init", ex); }
@@ -131,6 +133,7 @@ public partial class App : Application
             new NightLightService(), new BatteryService(), Audio);
 
         Notch = new NotchWindow(vm, CreateTab) { RefractsDesktop = Settings.GlassRefraction };
+        _settingsVm.SoundChosen += () => Clocks?.PlaySample();
         _settingsVm.GlassRefractionChanged += () => { if (Notch != null) Notch.RefractsDesktop = Settings.GlassRefraction; };
         Notch.FilesOver += over => Drawer.IsOver = over && Drawer.CanDrop;
         Notch.CanDrop = () => Drawer.CanDrop;
@@ -158,6 +161,14 @@ public partial class App : Application
         Notifications.Arrived += n => Notch?.ShowNotification(n);
         Notifications.Start();
         CreateTray();
+
+        // Last: what was missed while Notchwick was closed is told at once.
+        Clocks.AnnouncementChanged += () => Notch?.ShowAnnouncement(Clocks.Current);
+        Clocks.Changed += () => Notch?.ShowClock(Clocks.Mini());
+        Clocks.Ticked += () => Notch?.ShowClock(Clocks.Mini());
+        Notch.Answered += Clocks.Reply;
+        Notch.ShowClock(Clocks.Mini());
+        Clocks.Start();
     }
 
     /// <summary>The hand is on the phone, not on the mouse: the notch stays open for as long as there is something to see.</summary>
@@ -300,6 +311,7 @@ public partial class App : Application
     private ClipboardViewModel? _clipboardVm;
     private NotificationsViewModel? _notificationsVm;
     private CalendarViewModel? _calendarVm;
+    private TimeViewModel? _timeVm;
     private AudioViewModel? _audioVm;
     private SystemViewModel? _systemVm;
     private ControlsViewModel? _controlsVm;
@@ -309,6 +321,7 @@ public partial class App : Application
     public static MediaOnScreenService? MediaOnScreen { get; private set; }
     public static NotificationService? Notifications { get; private set; }
     public static ClipboardService? Clipboard { get; private set; }
+    public static ClockService? Clocks { get; private set; }
     public static DrawerViewModel? Drawer { get; private set; }
     public static AudioDeviceService? Audio { get; private set; }
     public static MeetingService? Meetings { get; private set; }
@@ -344,6 +357,7 @@ public partial class App : Application
         NotchTab.Media => new MediaTab(_mediaVm!),
         NotchTab.Notifications => new NotificationsTab(_notificationsVm!),
         NotchTab.Calendar => new CalendarTab(_calendarVm!),
+        NotchTab.Time => new TimeTab(_timeVm!),
         NotchTab.Clipboard => new ClipboardTab(_clipboardVm!),
         NotchTab.Drawer => new DrawerTab(Drawer!),
         NotchTab.Audio when _audioVm != null => new AudioTab(_audioVm),
@@ -388,7 +402,7 @@ public partial class App : Application
     {
         // First what must not be missed: Windows' own banners and the clipboard history. One failing step must
         // not keep the others from running.
-        IDisposable?[] parts = [Banners, Clipboard, TaskbarTint, _quit, Drawer, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
+        IDisposable?[] parts = [Banners, Clipboard, Clocks, TaskbarTint, _quit, Drawer, Audio, TeamsMic, Meetings, Hotkeys, VolumeKeys, Fullscreen,
             MediaOnScreen, _tray, _singleInstance, _legacyInstance];
         foreach (var part in parts)
         {

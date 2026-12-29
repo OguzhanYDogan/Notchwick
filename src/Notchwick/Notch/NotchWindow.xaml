@@ -59,8 +59,18 @@
                         <Rectangle Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentBrush}"
                                    RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><ScaleTransform ScaleY="0.5" /></Rectangle.RenderTransform></Rectangle>
                     </StackPanel>
-                    <Ellipse x:Name="MiniMic" Width="7" Height="7" Fill="{DynamicResource DangerBrush}"
+                    <controls:RollingText x:Name="MiniTime" TextElement.FontWeight="SemiBold" VerticalAlignment="Center" Visibility="Collapsed" />
+                    <Ellipse x:Name="MiniMic" Width="7" Height="7" Margin="6,0,0,0" Fill="{DynamicResource DangerBrush}"
                              VerticalAlignment="Center" Visibility="Collapsed" />
+                </StackPanel>
+                <!-- A running timer, pomodoro or stopwatch: its ring and name -->
+                <StackPanel x:Name="MiniClockInfo" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Grid Width="16" Height="16">
+                        <Ellipse Width="14.6" Height="14.6" Stroke="{DynamicResource Overlay33Brush}" StrokeThickness="2.6" />
+                        <Path x:Name="MiniArc" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Grid>
+                    <TextBlock x:Name="MiniName" FontSize="11.5" Margin="7,0,0,1" MaxWidth="104" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
 
@@ -106,6 +116,29 @@
                                Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
+
+            <!-- A timer, pomodoro or alarm is due (NotchWindow.Clock.cs) -->
+            <Grid x:Name="Announce" Opacity="0" Visibility="Collapsed" Margin="16,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource GlassTile}" Width="44" Height="44" CornerRadius="22" VerticalAlignment="Center">
+                    <Path x:Name="AlarmBell" Data="{StaticResource BellIcon}" Width="24" Height="24" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.2">
+                        <Path.RenderTransform><RotateTransform /></Path.RenderTransform>
+                    </Path>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,4,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="AlarmTitle" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="AlarmText" FontSize="12.5" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel x:Name="AlarmButtons" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" />
+            </Grid>
+            <!-- The edge glows inwards while it rings: the window ends just below the notch -->
+            <Border x:Name="Halo" Opacity="0" IsHitTestVisible="False" BorderThickness="2,0,2,2" BorderBrush="{DynamicResource AccentBrush}"
+                    CornerRadius="{Binding CornerRadius, ElementName=Pill}" />
 
             <!-- Expanded content: sized to the open pill and centred from code on a canvas, so the pill
                  animation only clips it; the tabs are never re-laid out on every frame -->

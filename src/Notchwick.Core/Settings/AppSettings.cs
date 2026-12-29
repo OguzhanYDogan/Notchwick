@@ -18,6 +18,8 @@ public class AppSettings
     /// <summary>The open notch bends a picture of the desktop behind it, taken each time it opens.</summary>
     public bool GlassRefraction { get; set; } = true;
     public int ClipboardLimit { get; set; } = 200;
+    /// <summary>A key of AlarmSound; null or unknown is the default.</summary>
+    public string? AlarmSound { get; set; }
     /// <summary>A key of ThemeCatalog. A string, so an unknown value cannot make the whole file unreadable.</summary>
     public string? Theme { get; set; } = Themes.ThemeCatalog.Default;
 }

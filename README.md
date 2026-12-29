@@ -4,13 +4,13 @@
 
 **Windows için ekranın üst ortasında yaşayan, cam görünümlü bir kontrol merkezi.**
 
-Medya, bildirimler, takvim, pano geçmişi, telefona dosya gönderme, ses cihazları, sistem durumu ve hızlı ayarlar —
+Medya, bildirimler, takvim, zamanlayıcı ve alarmlar, pano geçmişi, telefona dosya gönderme, ses cihazları, sistem durumu ve hızlı ayarlar —
 hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 
 ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![WPF](https://img.shields.io/badge/UI-WPF-0C54C2)
 ![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![Testler](https://img.shields.io/badge/testler-577%20ge%C3%A7iyor-2EA043)
+![Testler](https://img.shields.io/badge/testler-643%20ge%C3%A7iyor-2EA043)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-lightgrey)](LICENSE)
 
 **[⬇ Son sürümü indir](https://github.com/OguzhanYDogan/Notchwick/releases/latest)** · [Nasıl kurulur?](#kurulum) · [English](#english)
@@ -125,6 +125,28 @@ koyulaşır. Buradaki görsellerde vurgu rengi mavi.
 - Etkinliği olan günler ay görünümünde bir noktayla işaretlenir; geçmiş etkinlikler soluklaşır.
 - Etkinlikler yerelde, Notchwick'in kendi dosyasında saklanır.
 
+### Zaman
+
+<img src="docs/images/time.png" alt="Notchwick zaman sekmesi: dakika ve saniye halkası, hazır süreler ve Başlat düğmesi" width="560">
+
+- **Zamanlayıcı:** Dıştaki halka dakikayı, içteki ince halka saniyeyi ayarlar. Boncuğu tutup çevirin, çizgiye tıklayın ya
+  da üzerinde fare tekerleğini kullanın. 5 saniyeden 3 saate kadar kurulur; hazır süreler tek tıktır.
+- **Pomodoro:** 25 dakika odak, 5 dakika mola, dört odakta bir uzun mola; süreler değiştirilebilir. Mola kendiliğinden
+  başlar, odak sizi bekler.
+- **Kronometre:** Onda bir saniyeyle, tur kaydederek.
+- **Alarmlar ve hatırlatıcılar:** Bir kez ya da seçilen günlerde. Satırın sağ ucu üstüne gelince halı gibi kıvrılır,
+  altından çıkan çöp kutusu bir saniye basılı tutulunca siler.
+
+<img src="docs/images/time-alarms.png" alt="Alarmlar: on iki saatlik kadran ve alarm listesi" width="410"> <img src="docs/images/time-pomodoro.png" alt="Pomodoro: odak ve mola bölümlü halka" width="410">
+
+<img src="docs/images/time-pills.png" alt="Kapalı notch: geri sayan zamanlayıcı ve süresi dolunca çıkan uyarı">
+
+- Notch kapalıyken kalan süre hapın içinde sayar. Süre dolunca notch genişler ve siz **Durdur** diyene kadar uyarı kalır;
+  ses kısık başlar, 10 dakika sonra kendiliğinden susar.
+- Tam ekran uygulamalarda da görünür. Toplantıdayken yalnızca bir kez kısa çalar.
+- Kapatıp açınca kalınan yerden sürer. Alarmların çalması için Notchwick'in açık olması gerekir; bilgisayar uykudayken
+  geçen alarm 5 dakikadan çok geciktiyse çalmaz, kaçırıldı diye gösterilir.
+
 ### Pano geçmişi
 
 <img src="docs/images/clipboard.png" alt="Notchwick pano geçmişi sekmesi" width="560">
@@ -188,6 +210,7 @@ Dosyaları telefonunuza kablosuz gönderir. Telefona uygulama kurmak gerekmez.
 - **Arkadaki ekranı camda kır:** Açık notch, arkasındaki ekranı cam gibi büker. Görüntü açılırken bir kez alınır,
   sonradan değişenleri izlemez.
 - Windows ile başlatma.
+- **Alarm sesi:** Damla, Kalimba ya da Şafak. Düğmeye basınca sıradaki ses seçilir ve çalar.
 - Pano geçmişi sınırı ve geçmişi temizleme.
 - Windows bildirim baloncuklarını gizleme ve ses göstergesini notch'ta gösterme.
 - Kısayolların listesi.
@@ -286,6 +309,7 @@ Notchwick/
 │  │  └─ Controls/             cam mercek, kaydırıcı, anahtar ve paneller
 │  └─ Notchwick.Core/         arayüzsüz, test edilebilir mantık
 │     ├─ Calendar/             ay ızgarası, saat girişi, etkinlik deposu
+│     ├─ Clocks/               zamanlayıcı, pomodoro, kronometre, alarmlar ve alarm sesleri
 │     ├─ Notifications/        bildirim farkı, göreli zaman, kaydırarak silme eşiği
 │     ├─ Clipboard/            geçmiş, sınır, sabitleme
 │     ├─ Drawer/               dosya çekmecesi, paylaşım sunucusu, telefon sayfası, halkanın hareketi
@@ -321,8 +345,8 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 
 ## Gizlilik ve güvenlik
 
-- **Her şey yerelde kalır.** Notchwick internete hiçbir veri göndermez; dosya çekmecesi yalnızca ev ağınızda çalışır. Ayarlar, pano geçmişi ve
-  etkinlikler `%AppData%\Notchwick` klasöründe tutulur.
+- **Her şey yerelde kalır.** Notchwick internete hiçbir veri göndermez; dosya çekmecesi yalnızca ev ağınızda çalışır. Ayarlar, pano geçmişi,
+  alarmlar ve etkinlikler `%AppData%\Notchwick` klasöründe tutulur.
 - **Pano geçmişi şifrelidir.** Metinler ve görseller Windows hesabınıza bağlı olarak şifrelenir; dosyaları başka
   bir hesap ya da bilgisayar açamaz.
 - **Parolalar kaydedilmez.** Parola yöneticilerinin işaretlediği pano içeriği
@@ -368,6 +392,7 @@ The open notch bends the desktop behind it like glass, and filled controls follo
 - **Media:** cover, progress, playback buttons and the volume of the playing app
 - **Notifications:** the Windows notification center, with swipe to delete
 - **Calendar:** month view and your own events, stored on your computer
+- **Time:** timer, pomodoro, stopwatch and alarms; the countdown stays visible in the closed notch
 - **Clipboard history:** text and images, searchable and encrypted; password manager content is skipped
 - **File drawer:** drop files on the notch and download them on your phone by scanning a QR code (same network, no app)
 - **Audio devices, system usage and quick settings**, plus a meeting indicator and seven colour themes
