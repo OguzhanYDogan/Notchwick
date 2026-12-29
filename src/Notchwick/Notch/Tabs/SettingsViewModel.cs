@@ -26,6 +26,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _tintTaskbar;
     [ObservableProperty] private bool _glassRefraction;
 
+    [ObservableProperty] private string _soundName = "";
+    /// <summary>Plays one phrase of the chosen alarm sound.</summary>
+    public event Action? SoundChosen;
+
     /// <summary>Raised after the glass switch is changed and saved.</summary>
     public event Action? GlassRefractionChanged;
 
@@ -80,6 +84,7 @@ public partial class SettingsViewModel : ObservableObject
         VolumeOsd = _settings.VolumeOsd;
         TintTaskbar = _settings.TintTaskbar;
         GlassRefraction = _settings.GlassRefraction;
+        SoundName = Notchwick.Core.Clocks.AlarmSound.Find(_settings.AlarmSound).Name;
         StartupError = null;
         ClipboardLimit = SettingsRules.ClipboardLimit(_settings.ClipboardLimit);
         ClipboardCount = _clipboard.History.Items.Count(i => !i.Pinned);
@@ -122,6 +127,17 @@ public partial class SettingsViewModel : ObservableObject
         _taskbar?.SetEnabled(value);
         _settings.TintTaskbar = value;
         Save();
+    }
+
+    /// <summary>One button for three sounds: each press goes to the next and lets it be heard.</summary>
+    [RelayCommand]
+    private void NextSound()
+    {
+        var all = Notchwick.Core.Clocks.AlarmSound.All.ToList();
+        var next = all[(all.IndexOf(Notchwick.Core.Clocks.AlarmSound.Find(_settings.AlarmSound)) + 1) % all.Count];
+        (_settings.AlarmSound, SoundName) = (next.Key, next.Name);
+        Save();
+        SoundChosen?.Invoke();
     }
 
     partial void OnGlassRefractionChanged(bool value)

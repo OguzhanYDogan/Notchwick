@@ -29,6 +29,8 @@ public sealed class LensHost : Grid
         public double Shift { get; set; }
 
         public void MoveTo(double x, double y) => (X.Target, Y.Target) = (x, y);
+        /// <summary>There at once: what it lies on has its own movement.</summary>
+        public void Put(double x, double y) { X.Snap(x); Y.Snap(y); }
         public void SetPressed(bool pressed) => Press.Target = pressed ? 1 : 0;
 
         internal void Snap() { X.Snap(X.Target); Y.Snap(Y.Target); Press.Snap(Press.Target); }

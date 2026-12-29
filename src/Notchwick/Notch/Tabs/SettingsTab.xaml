@@ -176,10 +176,19 @@
                 </Grid>
 
                 <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="Pano" Style="{StaticResource CardTitle}" />
+                    <Grid Margin="0,-3,0,5">
+                        <TextBlock Text="Alarm sesi" FontSize="13" VerticalAlignment="Center" />
+                        <Button Style="{StaticResource GlassButton}" HorizontalAlignment="Right" Padding="10,2" Margin="0,0,-4,0"
+                                Command="{Binding NextSoundCommand}" ToolTip="Sıradaki sesi seç ve dinle">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding SoundName}" FontSize="12.5" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
                     <!-- Lowering the limit deletes the oldest entries, so the value is applied only after the slider rests -->
                     <Grid>
-                        <TextBlock Text="Geçmiş sınırı" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="Pano geçmişi" FontSize="13" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding ClipboardLimit, StringFormat={}{0:0} öğe}" FontSize="13"
                                    HorizontalAlignment="Right" VerticalAlignment="Center" />
                     </Grid>

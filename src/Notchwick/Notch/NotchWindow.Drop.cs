@@ -38,7 +38,7 @@ public partial class NotchWindow
         e.Handled = true;
         var accepts = Accepts(e);
         e.Effects = accepts ? DragDropEffects.Copy & e.AllowedEffects : DragDropEffects.None;
-        if (!accepts || _suppressed) return;
+        if (!accepts || _suppressed || _alarming) return;
         ViewModel.SelectedTab = NotchTab.Drawer;
         SetExpanded(true);
         FilesOver?.Invoke(true);

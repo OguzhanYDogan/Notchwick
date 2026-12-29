@@ -13,7 +13,7 @@ public partial class NotchWindow : Window
     public const double CollapsedWidth = 200, IdleHeight = 13, PlayingHeight = 26;
 
     /// <summary>Collapsed height: a thin strip when idle, taller with music or a call (room for icon + wave).</summary>
-    private double CollapsedHeight => ViewModel.MiniMode != Notchwick.Core.Meetings.MiniContent.None ? PlayingHeight : IdleHeight;
+    private double CollapsedHeight => _clock is { } clock ? clock.IsLast ? LastHeight : ClockHeight : ViewModel.MiniMode != Notchwick.Core.Meetings.MiniContent.None ? PlayingHeight : IdleHeight;
     public const double ExpandedWidth = 560, ExpandedHeight = 264;
     private static readonly TimeSpan OpenDelay = TimeSpan.FromMilliseconds(150);
     private static readonly Duration AnimDuration = new(TimeSpan.FromMilliseconds(250));
@@ -23,6 +23,7 @@ public partial class NotchWindow : Window
         (NotchTab.Media, "", "Medya"),
         (NotchTab.Notifications, "\uEA8F", "Bildirimler"),
         (NotchTab.Calendar, "\uE787", "Takvim"),
+        (NotchTab.Time, "", "Zaman"),
         (NotchTab.Clipboard, "", "Pano"),
         (NotchTab.Drawer, "", "Dosya çekmecesi"),
         (NotchTab.Audio, "", "Ses cihazları"),
@@ -119,6 +120,7 @@ public partial class NotchWindow : Window
     /// <summary>Opens the notch on a given tab (tray menu, hotkey).</summary>
     public void Open(NotchTab tab)
     {
+        if (_alarming) return; // answer that first
         SetSuppressed(false); // asked for explicitly: show it even over a full-screen app
         ViewModel.SelectedTab = tab;
         if (!ViewModel.IsExpanded) _awaitingVisit = true;
@@ -127,6 +129,7 @@ public partial class NotchWindow : Window
 
     public void Toggle()
     {
+        if (_alarming) return;
         SetSuppressed(false);
         if (ViewModel.IsExpanded) { Pinned = false; SetExpanded(false); }
         else { _awaitingVisit = true; SetExpanded(true); }
@@ -153,9 +156,9 @@ public partial class NotchWindow : Window
         foreach (var (tab, glyph, tip) in Tabs)
         {
             var b = new Button { Content = glyph, ToolTip = tip, Style = (Style)FindResource("TabButton"), Tag = false };
-            if (tab == NotchTab.Drawer)
+            if (tab is NotchTab.Drawer or NotchTab.Time) // drawn: the icon font has no drawer, and no stopwatch as light as the rest
             {
-                var icon = new System.Windows.Shapes.Path { Style = (Style)FindResource("DrawerIcon") };
+                var icon = new System.Windows.Shapes.Path { Style = (Style)FindResource(tab == NotchTab.Drawer ? "DrawerIcon" : "ClockIcon") };
                 icon.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new System.Windows.Data.Binding(nameof(Foreground)) { Source = b });
                 b.Content = icon;
             }
@@ -223,12 +226,10 @@ public partial class NotchWindow : Window
             i++;
         }
 
-        if (!ViewModel.IsExpanded && !_notifying && !_osdShowing)
-        {
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, AnimDuration) { EasingFunction = ease });
-            SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
-        }
+        PlaceClock(alone: !playing && !meeting);
+
+        if (!ViewModel.IsExpanded && !_notifying && !_osdShowing && !_alarming && !_suppressed)
+            AnimatePill(ClosedWidth, CollapsedHeight, Math.Ceiling(CollapsedHeight / 2));
     }
 
 
@@ -264,7 +265,7 @@ public partial class NotchWindow : Window
         if (_suppressed) return; // a full-screen app is in front: no banner over it
         _notifyQueue.Enqueue(info);
         // While the notch is open it waits in the queue and is shown once the notch closes.
-        if (!_notifying && !_osdShowing && !ViewModel.IsExpanded) NextNotification();
+        if (!_notifying && !_osdShowing && !_alarming && !ViewModel.IsExpanded) NextNotification();
     }
 
     private void NextNotification()
@@ -301,7 +302,7 @@ public partial class NotchWindow : Window
     /// </summary>
     public void ShowVolume(int level, bool muted)
     {
-        if (ViewModel.IsExpanded || _suppressed) return;
+        if (ViewModel.IsExpanded || _suppressed || _alarming) return;
         OsdIcon.Text = Notchwick.Core.Media.VolumeGlyph.For(level, muted);
         OsdIcon.SetResourceReference(TextBlock.ForegroundProperty, muted ? "DangerBrush" : "TextBrush");
         OsdBar.Opacity = OsdValue.Opacity = muted ? 0.4 : 1;
@@ -356,7 +357,7 @@ public partial class NotchWindow : Window
         else if (_notifyQueue.Count > 0) NextNotification(); // arrived while the strip was showing
         else
         {
-            AnimatePill(CollapsedWidth, CollapsedHeight, Math.Ceiling(CollapsedHeight / 2));
+            AnimatePill(ClosedWidth, CollapsedHeight, Math.Ceiling(CollapsedHeight / 2));
             Mini.Visibility = Visibility.Visible;
         }
     }
@@ -380,7 +381,7 @@ public partial class NotchWindow : Window
         Notify.Visibility = Visibility.Collapsed;
         if (!animateBack) return;
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        Pill.BeginAnimation(WidthProperty, new DoubleAnimation(CollapsedWidth, AnimDuration) { EasingFunction = ease });
+        Pill.BeginAnimation(WidthProperty, new DoubleAnimation(ClosedWidth, AnimDuration) { EasingFunction = ease });
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, AnimDuration) { EasingFunction = ease });
         SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
         Mini.Visibility = Visibility.Visible;
@@ -408,66 +409,77 @@ public partial class NotchWindow : Window
     {
         if (_suppressed == suppressed) return;
         _suppressed = suppressed;
-        var gen = ++_dropGeneration;
+        if (suppressed) _notifyQueue.Clear(); // full screen: Windows keeps them in the Action Center silently, so do we
+        if (_alarming) return; // it stays; what follows it is as the app in front then asks for
 
         if (suppressed)
         {
             SetExpanded(false);
             if (_osdShowing) EndVolume(animateBack: false);
             if (_notifying) StopNotifications(animateBack: false);
-            _notifyQueue.Clear(); // full screen: Windows keeps them in the Action Center silently, so do we
-            Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
-            Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
-
-            // 1) draw in: narrow to a round drop, slightly deeper than the pill
-            var inEase = new CubicEase { EasingMode = EasingMode.EaseInOut };
-            var narrow = new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(280)) { EasingFunction = inEase };
-            narrow.Completed += (_, _) =>
-            {
-                if (gen != _dropGeneration) return;
-                // 2) pulled up into the edge, speeding up like surface tension snapping it back
-                var up = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseIn, Amplitude = 0.35 } };
-                up.Completed += (_, _) => { if (gen == _dropGeneration) Hide(); };
-                Pill.BeginAnimation(HeightProperty, up);
-            };
-            Pill.BeginAnimation(WidthProperty, narrow);
-            Pill.BeginAnimation(HeightProperty, new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(280)) { EasingFunction = inEase });
+            DropAway();
         }
-        else
+        else FallOut();
+    }
+
+    private void DropAway()
+    {
+        var gen = ++_dropGeneration;
+        Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
+        Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
+
+        // 1) draw in: narrow to a round drop, slightly deeper than the pill
+        var inEase = new CubicEase { EasingMode = EasingMode.EaseInOut };
+        var narrow = new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(280)) { EasingFunction = inEase };
+        narrow.Completed += (_, _) =>
         {
-            // Start as a hidden drop at the edge (also covers a hide that was cut short).
-            Pill.BeginAnimation(WidthProperty, null);
-            Pill.BeginAnimation(HeightProperty, null);
-            Pill.Width = DropSize;
-            Pill.Height = 0;
-            Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
-            Mini.BeginAnimation(OpacityProperty, null);
-            Mini.Opacity = 0;
-            Show(); // ShowActivated is false: never takes focus from the app
-            Topmost = false; Topmost = true;
+            if (gen != _dropGeneration) return;
+            // 2) pulled up into the edge, speeding up like surface tension snapping it back
+            var up = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseIn, Amplitude = 0.35 } };
+            up.Completed += (_, _) => { if (gen == _dropGeneration) Hide(); };
+            Pill.BeginAnimation(HeightProperty, up);
+        };
+        Pill.BeginAnimation(WidthProperty, narrow);
+        Pill.BeginAnimation(HeightProperty, new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(280)) { EasingFunction = inEase });
+    }
 
-            // 1) the drop falls out of the edge with a small bounce
-            var fall = new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(220)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.5 } };
-            fall.Completed += (_, _) =>
-            {
-                if (gen != _dropGeneration) return;
-                if (ViewModel.IsExpanded) { Mini.BeginAnimation(OpacityProperty, null); Mini.Opacity = 1; return; } // opened by hotkey meanwhile
-                // 2) and spreads back into the pill
-                var spread = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 };
-                var d = TimeSpan.FromMilliseconds(320);
-                Pill.BeginAnimation(WidthProperty, new DoubleAnimation(CollapsedWidth, d) { EasingFunction = spread });
-                Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, d) { EasingFunction = spread });
-                SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
-                Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d) { BeginTime = TimeSpan.FromMilliseconds(160) });
-            };
-            Pill.BeginAnimation(HeightProperty, fall);
-        }
+    private void FallOut()
+    {
+        var gen = ++_dropGeneration;
+        // Start as a hidden drop at the edge (also covers a hide that was cut short).
+        Pill.BeginAnimation(WidthProperty, null);
+        Pill.BeginAnimation(HeightProperty, null);
+        Pill.Width = DropSize;
+        Pill.Height = 0;
+        Pill.CornerRadius = new CornerRadius(0, 0, DropSize / 2, DropSize / 2);
+        Mini.BeginAnimation(OpacityProperty, null);
+        Mini.Opacity = 0;
+        Show(); // ShowActivated is false: never takes focus from the app
+        Topmost = false; Topmost = true;
+
+        // 1) the drop falls out of the edge with a small bounce
+        var fall = new DoubleAnimation(DropSize, TimeSpan.FromMilliseconds(220)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.5 } };
+        fall.Completed += (_, _) =>
+        {
+            if (gen != _dropGeneration) return;
+            if (ViewModel.IsExpanded) { Mini.BeginAnimation(OpacityProperty, null); Mini.Opacity = 1; return; } // opened by hotkey meanwhile
+            // 2) and spreads back into the pill
+            var spread = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 };
+            var d = TimeSpan.FromMilliseconds(320);
+            Pill.BeginAnimation(WidthProperty, new DoubleAnimation(ClosedWidth, d) { EasingFunction = spread });
+            Pill.BeginAnimation(HeightProperty, new DoubleAnimation(CollapsedHeight, d) { EasingFunction = spread });
+            SetCornerRadius(Math.Ceiling(CollapsedHeight / 2));
+            Mini.BeginAnimation(OpacityProperty, new DoubleAnimation(1, d) { BeginTime = TimeSpan.FromMilliseconds(160) });
+        };
+        Pill.BeginAnimation(HeightProperty, fall);
     }
 
     private void OnHoverTick()
     {
-        if (_suppressed) return;
+        if (_suppressed || _alarming) return;
         var inside = CursorInsidePill();
+        if (!inside) _waitsForLeaving = false;
+        else if (_waitsForLeaving && !ViewModel.IsExpanded) return;
         var now = DateTime.UtcNow;
         if (inside) { _outsideSince = null; _insideSince ??= now; _awaitingVisit = false; }
         else { _insideSince = null; _outsideSince ??= now; }
@@ -485,7 +497,7 @@ public partial class NotchWindow : Window
         else HideGlass();
         Topmost = false; Topmost = true; // re-assert z-order above other topmost windows
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        Pill.BeginAnimation(WidthProperty, new DoubleAnimation(expanded ? ExpandedWidth : CollapsedWidth, AnimDuration) { EasingFunction = ease });
+        Pill.BeginAnimation(WidthProperty, new DoubleAnimation(expanded ? ExpandedWidth : ClosedWidth, AnimDuration) { EasingFunction = ease });
         Pill.BeginAnimation(HeightProperty, new DoubleAnimation(expanded ? ExpandedHeight : CollapsedHeight, AnimDuration) { EasingFunction = ease });
         SetCornerRadius(expanded ? 26 : Math.Ceiling(CollapsedHeight / 2));
 
@@ -509,6 +521,7 @@ public partial class NotchWindow : Window
             {
                 if (ViewModel.IsExpanded) return;
                 Expanded.Visibility = Visibility.Collapsed;
+                if (_alarming) return;
                 Mini.Visibility = Visibility.Visible;
                 if (_notifyQueue.Count > 0 && !_suppressed) NextNotification(); // what arrived while it was open
             };

@@ -39,7 +39,14 @@ public static class ThemeService
         Accent = ReadAccent(t);
         Set("AccentBrush", Accent.Color);
         Set("OnAccentBrush", Accent.On);
+        // A start button: in the accent colour, unless that looks like pause or end
+        var clash = AccentClash.With(Accent.Color);
+        Set("GoBrush", clash ? t.Text : Accent.Color);
+        Set("OnGoBrush", clash ? t.Background : Accent.On);
         Set("SwitchKnobBrush", t.Knob);
+        // The floor under a rolled-back row
+        Set("FloorBrush", "#000000", t.IsLight ? (byte)0x21 : (byte)0x4D);
+        Set("FloorEdgeBrush", "#000000", t.IsLight ? (byte)0x1C : (byte)0x40);
         Set("TextBrush", t.Text);
         Set("SubTextBrush", t.SubText);
         Set("DangerBrush", t.Danger);
