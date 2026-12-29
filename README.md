@@ -4,13 +4,13 @@
 
 **Windows için ekranın üst ortasında yaşayan, cam görünümlü bir kontrol merkezi.**
 
-Medya, bildirimler, takvim, pano geçmişi, ses cihazları, sistem durumu ve hızlı ayarlar —
+Medya, bildirimler, takvim, pano geçmişi, telefona dosya gönderme, ses cihazları, sistem durumu ve hızlı ayarlar —
 hepsi imleci ekranın tepesine götürünce açılan tek bir "notch"ta.
 
 ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![WPF](https://img.shields.io/badge/UI-WPF-0C54C2)
 ![Windows](https://img.shields.io/badge/Windows-10%202004%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
-![Testler](https://img.shields.io/badge/testler-506%20ge%C3%A7iyor-2EA043)
+![Testler](https://img.shields.io/badge/testler-577%20ge%C3%A7iyor-2EA043)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-lightgrey)](LICENSE)
 
 **[⬇ Son sürümü indir](https://github.com/OguzhanYDogan/Notchwick/releases/latest)** · [Nasıl kurulur?](#kurulum) · [English](#english)
@@ -60,7 +60,7 @@ her temada okunur kaldığı birim testleriyle denetlenir.
 
 Çubukların, anahtarların, açık düğmelerin ve takvimin rengi temadan değil **Windows'un vurgu renginden** gelir
 (Ayarlar → Kişiselleştirme → Renkler). Orada değiştirince notch da hemen değişir; renk temaya göre açılır ya da
-koyulaşır. Buradaki görsellerde vurgu rengi camgöbeği.
+koyulaşır. Buradaki görsellerde vurgu rengi mavi.
 
 ---
 
@@ -135,6 +135,23 @@ koyulaşır. Buradaki görsellerde vurgu rengi camgöbeği.
   içerik ekrana gelmeden kopyalanır ve 30 saniye sonra panodan silinir.
 - Geçmiş sınırı ayarlanabilir (varsayılan 200 öğe).
 - Parola yöneticilerinden kopyalanan içerik **kaydedilmez** (bkz. [Gizlilik](#gizlilik-ve-güvenlik)).
+
+### Dosya çekmecesi
+
+<img src="docs/images/drawer.png" alt="Notchwick dosya çekmecesi: üç dosya ve Telefona gönder düğmesi" width="560">
+
+Dosyaları telefonunuza kablosuz gönderir. Telefona uygulama kurmak gerekmez.
+
+1. Dosyaları notch'un üstüne sürükleyin; notch kendiliğinden açılır. Dosyalar kopyalanmaz, yalnızca yerleri hatırlanır.
+2. **Telefona gönder**'e basın ve telefonunuzun kamerasını QR koda tutun.
+3. Açılan sayfadan dosyaları tek tek ya da topluca zip olarak indirin. İlerleme notch'taki cam halkada görünür.
+
+<img src="docs/images/drawer-qr.png" alt="Çekmecede QR kod" width="410"> <img src="docs/images/drawer-ring.png" alt="Aktarımın ilerlemesini gösteren cam halka" width="410">
+
+- Telefonda açılan sayfa, Notchwick'te seçili temanın ve Windows vurgu renginin renklerini kullanır.
+- Telefon ve bilgisayar aynı ağda olmalıdır. Windows'ta *Ortak* olarak işaretli ağlarda paylaşım açılmaz.
+- İlk gönderimde Windows Güvenlik Duvarı izin sorabilir: **özel ağlar** için izin verin.
+- Gönderim bitince çekmece boşalır; **Geri al** dosyaları yerine koyar. Notchwick kapanınca liste silinir.
 
 ### Ses cihazları
 
@@ -271,6 +288,7 @@ Notchwick/
 │     ├─ Calendar/             ay ızgarası, saat girişi, etkinlik deposu
 │     ├─ Notifications/        bildirim farkı, göreli zaman, kaydırarak silme eşiği
 │     ├─ Clipboard/            geçmiş, sınır, sabitleme
+│     ├─ Drawer/               dosya çekmecesi, paylaşım sunucusu, telefon sayfası, halkanın hareketi
 │     ├─ Geometry/             notch ölçüleri ve hover kuralları
 │     ├─ Stats/                CPU/GPU hesapları
 │     ├─ Themes/               tema paletleri, vurgu rengi ve kontrast hesabı
@@ -283,7 +301,7 @@ Notchwick/
 └─ docs/                       görseller ve yol haritası
 ```
 
-**Teknolojiler:** .NET 10, WPF, CommunityToolkit.Mvvm, NAudio (WASAPI), Windows Runtime API'leri.
+**Teknolojiler:** .NET 10, WPF, CommunityToolkit.Mvvm, NAudio (WASAPI), QRCoder, Windows Runtime API'leri.
 
 Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 
@@ -303,7 +321,7 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 
 ## Gizlilik ve güvenlik
 
-- **Her şey yerelde kalır.** Notchwick internete hiçbir veri göndermez. Ayarlar, pano geçmişi ve
+- **Her şey yerelde kalır.** Notchwick internete hiçbir veri göndermez; dosya çekmecesi yalnızca ev ağınızda çalışır. Ayarlar, pano geçmişi ve
   etkinlikler `%AppData%\Notchwick` klasöründe tutulur.
 - **Pano geçmişi şifrelidir.** Metinler ve görseller Windows hesabınıza bağlı olarak şifrelenir; dosyaları başka
   bir hesap ya da bilgisayar açamaz.
@@ -315,6 +333,9 @@ Windows'a erişirken mümkün olan her yerde resmi arayüzler kullanılır:
 - **Ayarlarınız geri gelir.** Bildirim baloncuklarını gizleme ve görev çubuğunu temaya uydurma seçenekleri,
   değiştirdikleri Windows ayarlarının önce bir yedeğini alır. Seçenek kapatıldığında, uygulama kapandığında ve bir çökmeden sonraki ilk
   açılışta asıl ayarlar geri yüklenir.
+- **Dosya paylaşımı kısa sürelidir.** Telefona gönderirken bilgisayarda küçük bir sunucu açılır; aktarım bitince,
+  vazgeçince ya da 10 dakika indirme olmayınca kapanır. Yalnızca çekmecedeki dosyaları, her seferinde değişen rastgele
+  bir adresten verir. Bağlantı şifreli değildir (HTTP); QR kodu gören ve aynı ağda olan biri dosyaları indirebilir.
 - **Ekran görüntüsü saklanmaz.** Cam görünümü için notch açılırken (ya da bu seçenek açılınca) yalnızca arkasında
   kalan alanın görüntüsü alınır; bellekte durur, diske yazılmaz ve notch kapanınca bırakılır. Ayarlardan kapatılabilir.
 - **Kendi kendini sınırlar.** Hata günlüğü 1 MB'ı geçince eskisinin yerine yenisi başlar; disk dolmaz.
@@ -348,6 +369,7 @@ The open notch bends the desktop behind it like glass, and filled controls follo
 - **Notifications:** the Windows notification center, with swipe to delete
 - **Calendar:** month view and your own events, stored on your computer
 - **Clipboard history:** text and images, searchable and encrypted; password manager content is skipped
+- **File drawer:** drop files on the notch and download them on your phone by scanning a QR code (same network, no app)
 - **Audio devices, system usage and quick settings**, plus a meeting indicator and seven colour themes
 
 **Install:** download `Notchwick-Setup-<version>.exe` from the
@@ -355,7 +377,8 @@ The open notch bends the desktop behind it like glass, and filled controls follo
 version 2004 or later, or Windows 11, and no administrator rights. The installer is not code-signed, so Windows may show
 "Windows protected your PC": choose **More info → Run anyway**.
 
-The app's interface is in Turkish for now. Notchwick sends no data over the internet.
+The app's interface is in Turkish for now. Notchwick sends no data over the internet; the file drawer works within your
+own network only.
 
 ---
 
