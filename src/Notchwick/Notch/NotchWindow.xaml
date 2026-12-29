@@ -148,9 +148,11 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <!-- A glass lens slides to the chosen tab -->
-                <controls:LensHost x:Name="TabLens" HorizontalAlignment="Center">
-                    <StackPanel x:Name="TabBar" Orientation="Horizontal" />
+                <!-- A glass lens slides to the chosen tab; the settings stand apart, in the corner -->
+                <controls:LensHost x:Name="TabLens">
+                    <StackPanel x:Name="TabBar" Orientation="Horizontal" HorizontalAlignment="Center" />
+                    <Border Style="{StaticResource GlassTile}" Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Right" IsHitTestVisible="False" />
+                    <Grid x:Name="SettingsCorner" Width="28" Height="28" HorizontalAlignment="Right" />
                 </controls:LensHost>
                 <ContentControl x:Name="TabHost" Grid.Row="1" Margin="0,8,0,0" Focusable="False" />
             </Grid>

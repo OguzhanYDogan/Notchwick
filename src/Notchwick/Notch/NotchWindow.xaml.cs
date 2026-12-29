@@ -151,6 +151,9 @@ public partial class NotchWindow : Window
         if (_hwnd != 0) NativeMethods.AddExStyle(_hwnd, NativeMethods.WS_EX_NOACTIVATE);
     }
 
+    private const double TabWidth = 34;
+    private readonly List<Button> _tabButtons = []; // in the order of Tabs
+
     private void BuildTabBar()
     {
         foreach (var (tab, glyph, tip) in Tabs)
@@ -163,23 +166,27 @@ public partial class NotchWindow : Window
                 b.Content = icon;
             }
             b.Click += (_, _) => ViewModel.SelectedTab = tab;
-            TabBar.Children.Add(b);
+            _tabButtons.Add(b);
+            if (tab != NotchTab.Settings) { TabBar.Children.Add(b); continue; }
+            b.Width = double.NaN;
+            SettingsCorner.Children.Add(b);
         }
     }
 
     private void PlaceTabLens()
     {
         var index = Array.FindIndex(Tabs, t => t.Tab == ViewModel.SelectedTab);
-        double width = TabLens.ActualWidth / Tabs.Length, height = TabLens.ActualHeight;
+        double width = TabLens.ActualWidth, height = TabLens.ActualHeight;
+        var corner = ViewModel.SelectedTab == NotchTab.Settings;
         var pill = TabLens.Pill;
-        (pill.HalfWidth, pill.HalfHeight, pill.Visible) = (width / 2 - 1, height / 2 - 1, index >= 0);
-        pill.MoveTo((index + 0.5) * width, height / 2);
+        (pill.HalfWidth, pill.HalfHeight, pill.Visible) = (corner ? height / 2 : TabWidth / 2 - 1, corner ? height / 2 : height / 2 - 1, index >= 0);
+        pill.MoveTo(corner ? width - height / 2 : (width - TabWidth * TabBar.Children.Count) / 2 + (index + 0.5) * TabWidth, height / 2);
     }
 
     private void ShowTab(NotchTab tab)
     {
         for (var i = 0; i < Tabs.Length; i++)
-            ((Button)TabBar.Children[i]).Tag = Tabs[i].Tab == tab;
+            _tabButtons[i].Tag = Tabs[i].Tab == tab;
         if (!_tabViews.TryGetValue(tab, out var view))
         {
             view = _tabFactory?.Invoke(tab) ?? new TextBlock
